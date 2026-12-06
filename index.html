@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Winkel Escape Room</title>
+<style>
+:root{--bg:#060a13;--panel:#101828;--line:#2a3654;--txt:#eaf0fb;--mut:#9fadc8;--ac:#35e0ff;--ok:#39ff88;--bad:#ff5c77;--warn:#ffc857;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#14213f,var(--bg) 70%);color:var(--txt);font:17px/1.5 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+h1,h2{line-height:1.25;margin:.4em 0}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.btn{min-height:48px;padding:8px 18px;border:2px solid var(--ac);border-radius:10px;background:#ffffff0d;font:700 16px var(--mono);color:var(--ac)}
+.btn small{display:block;font:14px system-ui;color:var(--mut)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.card>svg{display:block;max-width:100%;margin:0 auto}
+.term{min-height:190px;font:17px/1.7 var(--mono);color:var(--ok);background:#031209;border:1px solid var(--line);border-radius:12px;padding:16px}
+.term .v{color:var(--bad);font-weight:700;font-size:1.15em}
+#hud{position:sticky;top:0;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:60px;padding:6px 12px;background:#04070df2;border-bottom:1px solid var(--line);font-family:var(--mono)}
+#hud>b{color:var(--bad)}
+#hud>div:last-child{white-space:nowrap}
+@media(max-width:480px){#hud>b{display:none}}
+#timer{position:relative;font-size:30px;font-weight:700;color:var(--warn)}
+#timer.danger{color:var(--bad)}
+.pen{position:absolute;left:50%;top:100%;translate:-50% 0;background:var(--bad);color:#14040a;font-size:19px;padding:0 10px;border-radius:6px;animation:pen 1.6s forwards;white-space:nowrap}
+@keyframes pen{70%{opacity:1}to{opacity:0;transform:translateY(24px)}}
+.slot{display:inline-block;width:36px;text-align:center;border:1px solid var(--line);border-radius:6px;margin-left:5px;font-size:22px;color:var(--mut)}
+.slot.lit{border-color:var(--ok);color:var(--ok)}
+.scene{display:block;width:100%;height:auto}
+.hot{cursor:pointer}
+.hot:hover,.hot:focus-visible{filter:drop-shadow(0 0 10px var(--ac))}
+#modal{position:fixed;inset:0;z-index:50;background:#020409e8;overflow:auto;padding:66px 10px 150px}
+#panel{max-width:740px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.opt{display:block;width:100%;text-align:left;min-height:48px;margin-top:8px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#ffffff08}
+.opt.ok{border-color:var(--ok);background:#39ff8818}
+.opt.bad{border-color:var(--bad);background:#ff5c771c}
+.opt small{display:block;margin-top:4px;color:var(--mut)}
+input{flex:1;min-width:150px;height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:#070c17;color:var(--txt)}
+.why{margin-top:10px;padding:10px 12px;border-radius:8px;border-left:5px solid var(--bad);background:#ff5c771c}
+.why.ok{border-color:var(--ok);background:#39ff8818}
+.unlock{text-align:center;border-color:var(--ok);font:700 22px var(--mono);color:var(--ok)}
+.unlock b{font-size:40px}
+.wheel{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:90px}
+.wheel output{font:700 46px var(--mono);width:76px;text-align:center;border:2px solid var(--line);border-radius:10px}
+#chat{position:fixed;left:10px;bottom:10px;z-index:55;width:min(360px,calc(100% - 20px));pointer-events:none}
+.msg{background:#24081ef5;border:1px solid var(--bad);border-radius:8px;padding:6px 10px;margin-top:6px;font:14px var(--mono);animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#flash{position:fixed;inset:0;z-index:90;pointer-events:none;background:#ff0030;opacity:0}
+#flash.on{animation:fl .5s}
+@keyframes fl{20%{opacity:.4}}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}#flash{display:none}}
+/* Winkel-Figuren */
+.fg{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--txt)}
+.fg .lg{stroke:var(--txt);stroke-width:3.5;stroke-linecap:round;fill:none}
+.fg .l2{stroke:var(--warn)}
+.fg .ar{stroke:var(--ac);stroke-width:3;fill:none}
+.fg .vt{fill:var(--txt)}
+.fg .al{fill:var(--ac);font:700 22px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.fg .pr{fill:#35e0ff14;stroke:var(--mut);stroke-width:1.5}
+.fg .t1{stroke:var(--mut);stroke-width:.9}
+.fg .t5{stroke:var(--txt);stroke-width:1.2}
+.fg .t10{stroke:var(--txt);stroke-width:1.8}
+.fg .no,.fg .ni{font:600 11.5px var(--mono);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
+.fg .no{fill:var(--txt)}
+.fg .ni{fill:var(--ac)}
+.fg .lgd{font:600 13px system-ui,sans-serif;dominant-baseline:central}
+.fg .lo{fill:var(--txt)}
+.fg .li{fill:var(--ac)}
+</style>
+</head>
+<body>
+<header id="hud" hidden></header>
+<main id="app" class="wrap"></main>
+<div id="modal" hidden><div id="panel" class="card" role="dialog" aria-modal="true"></div></div>
+<div id="chat" aria-live="polite"></div>
+<div id="flash"></div>
+<script>
+'use strict';
+/*GAME_START : pro Spiel ersetzen*/
+/* ---------- Hilfsfunktionen für Winkel-Figuren ---------- */
+const D=Math.PI/180, rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
+const steps=(a,b,s)=>{const r=[];for(let v=a;v<=b;v+=s)r.push(v);return r};
+const P=(cx,cy,r,d)=>[cx+r*Math.cos(d*D),cy-r*Math.sin(d*D)];
+const n1=v=>+v.toFixed(1), xy=p=>n1(p[0])+' '+n1(p[1]);
+const arcD=(cx,cy,r,a0,a1)=>`M${xy(P(cx,cy,r,a0))}A${r} ${r} 0 ${a1-a0>180?1:0} 0 ${xy(P(cx,cy,r,a1))}`;
+function mark(cx,cy,a0,size,r){
+  if(size===90){const p=P(cx,cy,r*.75,a0),q=P(cx,cy,r*.75,a0+90),c=[p[0]+q[0]-cx,p[1]+q[1]-cy];return `<path class="ar" d="M${xy(p)}L${xy(c)}L${xy(q)}"/>`}
+  return `<path class="ar" d="${arcD(cx,cy,r,a0,a0+size)}"/>`;
+}
+/* einfacher Winkel ohne Geodreieck; size in Grad (0..360), rot = Drehung */
+function angSvg(size,rot,l){
+  const cx=150,cy=100,L=88,e1=P(cx,cy,L,rot),e2=P(cx,cy,L,rot+size),lp=P(cx,cy,size<40?64:48,rot+size/2);
+  return `<svg class="fg" viewBox="0 0 300 200" width="320" role="img" aria-label="Winkel"><path class="lg" d="M${cx} ${cy}L${xy(e1)}M${cx} ${cy}L${xy(e2)}"/>${mark(cx,cy,rot,size,34)}<circle class="vt" cx="${cx}" cy="${cy}" r="4"/><text class="al" x="${n1(lp[0])}" y="${n1(lp[1])}">${l}</text></svg>`;
+}
+/* Geodreieck mit Winkel t (0..180 gelesen). base 'r': Schenkel rechts auf der Null außen; base 'l': Schenkel links auf der Null innen.
+   reflex: Bogen markiert den überstumpfen Winkel 360-t */
+function protSvg(t,base,reflex,l){
+  const cx=200,cy=195,R=170,Ls=186,a0=base==='r'?0:180,a2=base==='r'?t:180-t;
+  let k='',nu='';
+  for(let d=0;d<=180;d++){
+    const m10=d%10===0,m5=d%5===0,len=m10?17:m5?12:7,p=P(cx,cy,R,d),q=P(cx,cy,R-len,d);
+    k+=`<line class="${m10?'t10':m5?'t5':'t1'}" x1="${n1(p[0])}" y1="${n1(p[1])}" x2="${n1(q[0])}" y2="${n1(q[1])}"/>`;
+    if(m10){const o=P(cx,cy,R-31,d),i=P(cx,cy,R-52,d);if(d===0||d===180){o[1]-=9;i[1]-=9}
+      nu+=`<text class="no" x="${n1(o[0])}" y="${n1(o[1])}">${d}</text><text class="ni" x="${n1(i[0])}" y="${n1(i[1])}">${180-d}</text>`}
+  }
+  const st=reflex?(base==='r'?t:180):(base==='r'?0:180-t),size=reflex?360-t:t;
+  const lr=!reflex&&t<35?98:58,lp=P(cx,cy,lr,st+size/2),e1=P(cx,cy,Ls,a0),e2=P(cx,cy,Ls,a2);
+  return `<svg class="fg" viewBox="0 0 400 262" width="520" role="img" aria-label="Geodreieck mit Winkel"><path class="pr" d="M30 195A170 170 0 0 1 370 195Z"/><rect class="pr" x="30" y="195" width="340" height="14" rx="2"/><path class="t5" d="M200 195V209"/>${k}<path class="lg" d="M200 195L${xy(e1)}"/><path class="lg l2" d="M200 195L${xy(e2)}"/>${mark(cx,cy,st,size,36)}${nu}<circle class="vt" cx="200" cy="195" r="4"/><text class="al" x="${n1(lp[0])}" y="${n1(lp[1])}">${l}</text><text class="lgd lo" x="12" y="228">Zahlen außen</text><text class="lgd li" x="12" y="246">Zahlen innen</text></svg>`;
+}
+/* ---------- Inhalte ---------- */
+const LET=['α','β','γ','δ'], side=()=>pick(['r','l']);
+const art=n=>n<90?'spitz':n===90?'recht':n<180?'stumpf':n===180?'gestreckt':'überstumpf';
+const ART={spitz:'spitzer Winkel',recht:'rechter Winkel',stumpf:'stumpfer Winkel',gestreckt:'gestreckter Winkel',überstumpf:'überstumpfer Winkel'};
+const DEF={spitz:'Spitz heißt: kleiner als 90°.',recht:'Recht heißt: genau 90°.',stumpf:'Stumpf heißt: größer als 90° und kleiner als 180°.',gestreckt:'Gestreckt heißt: genau 180°.',überstumpf:'Überstumpf heißt: größer als 180° und kleiner als 360°.'};
+const away90=(a,b,s)=>steps(a,b,s).filter(v=>Math.abs(v-90)>10);
+const j=(q,ok,why,fig)=>fig?{q,ok,why,fig}:{q,ok,why};
+const c=(q,r,w1,w2,fig)=>{const o=[{t:r[0],why:r[1],ok:true},{t:w1[0],why:w1[1]},{t:w2[0],why:w2[1]}];return fig?{q,o,fig}:{q,o}};
+
+/* Tafel: richtig oder falsch */
+const JB=()=>[
+  j('Ein Winkel hat zwei Schenkel und einen Scheitelpunkt.',true,'Die beiden Schenkel treffen sich im Scheitelpunkt.'),
+  j('Ein rechter Winkel hat 90°.',true,'Er sieht aus wie die Ecke eines Blattes.'),
+  j('Winkel misst man in Grad (°).',true,'Mit dem Zeichen ° schreibt man die Größe eines Winkels.'),
+  j('Ein gestreckter Winkel hat 180°.',true,'Die beiden Schenkel bilden eine gerade Linie.'),
+  j('Dieser Winkel ist ein spitzer Winkel.',true,'Er ist kleiner als ein rechter Winkel (90°).',angSvg(pick(steps(20,65,5)),rnd(0,359),'α')),
+  j('Dieser Winkel ist ein rechter Winkel.',true,'Das Quadrat im Bogen zeigt: genau 90°.',angSvg(90,rnd(0,359),'α')),
+  j('Dieser Winkel ist ein stumpfer Winkel.',true,'Er ist größer als 90° und kleiner als 180°.',angSvg(pick(steps(115,160,5)),rnd(0,359),'α')),
+  j('Ein Winkel von 45° ist ein stumpfer Winkel.',false,'45° ist kleiner als 90°. Das ist ein spitzer Winkel.'),
+  j('Ein rechter Winkel hat 180°.',false,'Ein rechter Winkel hat 90°. 180° ist ein gestreckter Winkel.'),
+  j('Je länger die Schenkel sind, desto größer ist der Winkel.',false,'Die Länge der Schenkel ist egal. Es zählt nur, wie weit sich die Schenkel öffnen.'),
+  j('Ein Winkel von 120° ist ein spitzer Winkel.',false,'120° ist größer als 90°. Das ist ein stumpfer Winkel.'),
+  j('Dieser Winkel ist ein stumpfer Winkel.',false,'Er ist kleiner als 90°. Das ist ein spitzer Winkel.',angSvg(pick(steps(20,65,5)),rnd(0,359),'α')),
+  j('Dieser Winkel ist ein spitzer Winkel.',false,'Er ist größer als 90°. Das ist ein stumpfer Winkel.',angSvg(pick(steps(115,160,5)),rnd(0,359),'α')),
+  j('Dieser Winkel ist ein rechter Winkel.',false,'Er ist größer als 90°. Ein rechter Winkel hat ein Quadrat im Bogen.',angSvg(pick(steps(120,160,5)),rnd(0,359),'α'))
+];
+const JS=()=>{const ts=sh(away90(20,160,5)).slice(0,4);return [
+  j('Beim Messen legst du die Mitte der langen Kante des Geodreiecks auf den Scheitelpunkt.',true,'So misst du genau am Scheitelpunkt.'),
+  j('Du liest an der Skala ab, bei der die Null auf dem Schenkel liegt.',true,'Die Null ist der Startpunkt der Messung.'),
+  j('Ein überstumpfer Winkel ist größer als 180°.',true,'Überstumpf heißt: mehr als 180° und weniger als 360°.'),
+  j('Ein Vollwinkel hat 360°.',true,'Der Vollwinkel ist eine ganze Drehung.'),
+  j(`Der Winkel α hat ${ts[0]}°.`,true,`Die Null liegt auf dem Schenkel. Der andere Schenkel zeigt auf ${ts[0]}°.`,protSvg(ts[0],side(),false,'α')),
+  j(`Der Winkel α hat ${ts[1]}°.`,true,`Die Null liegt auf dem Schenkel. Der andere Schenkel zeigt auf ${ts[1]}°.`,protSvg(ts[1],side(),false,'α')),
+  j('Ein stumpfer Winkel ist kleiner als 90°.',false,'Stumpf heißt: größer als 90°. Kleiner als 90° ist spitz.'),
+  j('Beim Messen darf man jede Skala nehmen.',false,'Du nimmst die Skala, bei der die Null auf dem Schenkel liegt.'),
+  j('Ein Winkel von 200° ist ein stumpfer Winkel.',false,'200° ist größer als 180°. Das ist ein überstumpfer Winkel.'),
+  j('Ein Winkel von 90° ist ein stumpfer Winkel.',false,'90° ist ein rechter Winkel. Stumpf beginnt erst über 90°.'),
+  j(`Der Winkel α hat ${180-ts[2]}°.`,false,`Das ist die Zahl der anderen Skala. Der Winkel hat ${ts[2]}°.`,protSvg(ts[2],side(),false,'α')),
+  j(`Der Winkel α hat ${180-ts[3]}°.`,false,`Das ist die Zahl der anderen Skala. Der Winkel hat ${ts[3]}°.`,protSvg(ts[3],side(),false,'α'))
+]};
+const JP=()=>{const ts=sh(away90(25,155,5)).slice(0,3);return [
+  j('Um 3 Uhr bilden die Uhrzeiger einen rechten Winkel.',true,'Von 12 bis 3 sind es 3 · 30° = 90°.'),
+  j('Um 6 Uhr bilden die Uhrzeiger einen gestreckten Winkel.',true,'Von 12 bis 6 sind es 6 · 30° = 180°.'),
+  j('Wenn ein Winkel spitz aussieht, kann er nicht 120° groß sein.',true,'120° ist stumpf. Ein spitzer Winkel ist kleiner als 90°.'),
+  j('Einen Winkel von 250° misst du so: Du misst 110° und rechnest 360° − 110°.',true,'360° − 110° = 250°. So misst man überstumpfe Winkel.'),
+  j('Der Winkel α (Bogen) ist ein überstumpfer Winkel.',true,'Der Bogen geht um den größeren Teil. Das sind mehr als 180°.',protSvg(ts[0],side(),true,'α')),
+  j(`Der Winkel α (Bogen) hat ${360-ts[1]}°.`,true,`Du liest ${ts[1]}° ab und rechnest 360° − ${ts[1]}° = ${360-ts[1]}°.`,protSvg(ts[1],side(),true,'α')),
+  j('Um 4 Uhr bilden die Uhrzeiger einen rechten Winkel.',false,'4 · 30° = 120°. Das ist ein stumpfer Winkel.'),
+  j('Um 2 Uhr bilden die Uhrzeiger einen stumpfen Winkel.',false,'2 · 30° = 60°. Das ist ein spitzer Winkel.'),
+  j('Ein Winkel von 360° ist ein gestreckter Winkel.',false,'360° ist ein Vollwinkel. Gestreckt sind 180°.'),
+  j('Lena misst einen spitzen Winkel und liest 125° ab. Das passt zum Winkel.',false,'Spitz heißt: kleiner als 90°. Lena hat die falsche Skala genommen.'),
+  j('Zwei Winkel mit gleich langen Schenkeln sind immer gleich groß.',false,'Die Länge der Schenkel sagt nichts über die Größe. Es zählt die Öffnung.'),
+  j(`Der Winkel α (Bogen) hat ${ts[2]}°.`,false,`${ts[2]}° ist nur der kleinere Teil. Der Bogen geht um den größeren Teil: 360° − ${ts[2]}° = ${360-ts[2]}°.`,protSvg(ts[2],side(),true,'α'))
+]};
+
+/* Pult: Winkel ablesen */
+function readItem(t,base,reflex){
+  const l=pick(LET),ans=reflex?360-t:t,sc=base==='r'?'äußeren':'inneren',zero=base==='r'?'rechts':'links';
+  let why=`Ein Schenkel liegt auf der Null der ${sc} Skala (${zero}). Der andere Schenkel zeigt auf ${t}°. `;
+  why+=reflex?`Der Winkel ${l} ist überstumpf: 360° − ${t}° = ${ans}°.`:`Der Winkel ist ${art(t)}. Die andere Skala (${180-t}°) passt nicht zum Bild.`;
+  return {fig:protSvg(t,base,reflex,l),q:reflex?`Der Winkel ${l} (Bogen) ist überstumpf. Wie groß ist ${l}?`:`Wie groß ist der Winkel ${l}?`,a:[ans],unit:'°',why};
+}
+const IB=()=>sh(steps(20,160,10).filter(v=>v!==90)).slice(0,8).map(t=>readItem(t,'r',false));
+const IS=()=>sh(steps(15,165,5).filter(v=>v!==90)).slice(0,8).map(t=>readItem(t,side(),false));
+const IP=()=>[...sh(away90(25,155,5)).slice(0,4).map(t=>readItem(t,side(),false)),...sh(away90(25,155,5)).slice(0,4).map(t=>readItem(t,side(),true))];
+
+/* Schrank: Aufgaben mit einer richtigen Antwort */
+const CB=()=>{const a=pick(steps(25,65,10)),b=pick(steps(110,150,10));return [
+  c('Welche Winkelart ist das?',[ART.spitz,DEF.spitz],[ART.recht,'Ein rechter Winkel hat genau 90° und sieht aus wie die Ecke eines Blattes.'],[ART.stumpf,'Ein stumpfer Winkel ist größer als 90°.'],angSvg(pick(steps(20,65,5)),rnd(0,359),'α')),
+  c('Welche Winkelart ist das?',[ART.stumpf,DEF.stumpf],[ART.spitz,'Ein spitzer Winkel ist kleiner als 90°.'],[ART.gestreckt,'Ein gestreckter Winkel hat 180° und ist eine gerade Linie.'],angSvg(pick(steps(115,160,5)),rnd(0,359),'α')),
+  c('Wie heißt der Punkt, an dem sich die beiden Schenkel treffen?',['Scheitelpunkt','Dort treffen sich die Schenkel.'],['Mittelpunkt','Von einem Mittelpunkt spricht man bei Kreisen und Strecken.'],['Endpunkt','Die Schenkel haben keinen festen Endpunkt. Sie können beliebig lang sein.']),
+  c('Womit misst du einen Winkel?',['mit dem Geodreieck','Auf dem Geodreieck sind die Gradskalen.'],['mit dem Lineal','Mit dem Lineal misst du nur Längen.'],['mit dem Zirkel','Mit dem Zirkel zeichnest du Kreise.']),
+  c('Wie viel Grad hat ein rechter Winkel?',['90°','Ein rechter Winkel ist eine Ecke wie beim Blatt Papier: 90°.'],['45°','45° ist nur ein halber rechter Winkel.'],['180°','180° ist ein gestreckter Winkel.']),
+  c('Welche Gradzahl passt zu einem spitzen Winkel?',[`${a}°`,`${a}° ist kleiner als 90°.`],['90°','90° ist ein rechter Winkel, kein spitzer.'],[`${b}°`,`${b}° ist größer als 90°. Das ist ein stumpfer Winkel.`])
+]};
+const CS=()=>{
+  const b=side(),t=pick(away90(25,155,5)),n=pick([35,60,90,120,150,180,250]),k=art(n),oth=sh(Object.keys(ART).filter(x=>x!==k)).slice(0,2);
+  return [
+  c('Du willst einen Winkel von 50° zeichnen. Was machst du zuerst?',['Ich zeichne einen Schenkel und markiere den Scheitelpunkt.','Der erste Schenkel und der Scheitelpunkt sind der Anfang.'],['Ich zeichne gleich den zweiten Schenkel.','Dafür brauchst du erst den ersten Schenkel und den Scheitelpunkt.'],['Ich schreibe 50° an den Rand.','Die Gradzahl schreibst du erst am Ende an den Bogen.']),
+  c('Der erste Schenkel ist gezeichnet. Was kommt als Nächstes?',['Ich lege das Geodreieck an: Mitte auf den Scheitelpunkt, Null auf den Schenkel.','Nur so beginnt die Skala bei 0°.'],['Ich lege das Geodreieck irgendwo an.','Dann stimmt die Null nicht und der Winkel wird falsch.'],['Ich zeichne einen beliebigen zweiten Schenkel.','Der zweite Schenkel muss bei der Gradzahl liegen.']),
+  c('Was machst du ganz am Schluss beim Winkelzeichnen?',['Ich zeichne den zweiten Schenkel, den Bogen und schreibe die Gradzahl dazu.','So ist der Winkel fertig und beschriftet.'],['Ich markiere den Scheitelpunkt.','Das machst du ganz am Anfang.'],['Ich lege das Geodreieck an.','Das machst du in der Mitte der Aufgabe, nicht am Schluss.']),
+  c('Welche Skala liest du hier ab?',b==='r'?['Die äußere Skala','Ihre Null liegt rechts auf dem Schenkel.']:['Die innere Skala','Ihre Null liegt links auf dem Schenkel.'],b==='r'?['Die innere Skala','Ihre Null liegt am anderen Ende. Das ist nicht der Schenkel.']:['Die äußere Skala','Ihre Null liegt am anderen Ende. Das ist nicht der Schenkel.'],['Die Skala mit der größeren Zahl','Es kommt nicht auf die Zahl an, sondern darauf, wo die Null liegt.'],protSvg(t,b,false,'α')),
+  c(`Ein Winkel ist ${n}° groß. Welche Winkelart ist das?`,[ART[k],DEF[k]],[ART[oth[0]],DEF[oth[0]]],[ART[oth[1]],DEF[oth[1]]]),
+  c('Marie misst einen spitzen Winkel und liest 130° ab. Was hat sie falsch gemacht?',['Sie hat die falsche Skala abgelesen.','Spitz heißt: kleiner als 90°. Richtig wären 50°.'],['Die Schenkel waren zu lang.','Die Länge der Schenkel ändert die Winkelgröße nicht.'],['Sie hat den Scheitelpunkt nicht genau auf die Mitte gelegt.','Das ergibt höchstens einen kleinen Fehler, aber nicht 80° Unterschied.'])
+]};
+const CP=()=>{
+  const t=pick(away90(25,155,5)),h=pick([1,2,3,4,5,7,8,9,10,11]),sm=Math.min(30*h,360-30*h),ds=sh(steps(30,180,30).filter(v=>v!==sm)).slice(0,2);
+  const n=pick([210,230,250,290,310]),a=pick([35,40,55,65,70,75]);
+  return [
+  c(`Der Winkel α ist überstumpf. Du misst mit dem Geodreieck ${t}°. Wie groß ist α?`,[`${360-t}°`,`360° − ${t}° = ${360-t}°.`],[`${t}°`,'Das ist der kleinere Winkel, nicht der überstumpfe.'],[`${180+t}°`,`Hier wurde 180° + ${t}° gerechnet. Richtig ist 360° − ${t}°.`],protSvg(t,side(),true,'α')),
+  c('Tom liest 55° ab, Emre liest 125°. Der Winkel ist spitz. Wer hat richtig gemessen?',['Tom','55° ist kleiner als 90°. Emre hat die falsche Skala genommen.'],['Emre','125° wäre stumpf. Der Winkel ist aber spitz.'],['Beide','Ein Winkel hat nur eine Größe. Nur eine Skala passt.']),
+  c(`Wie groß ist der kleinere Winkel zwischen den Uhrzeigern um ${h} Uhr?`,[`${sm}°`,h<6?`${h} · 30° = ${sm}°. Von Stunde zu Stunde sind es 30°.`:`Von ${h} Uhr bis 12 Uhr sind es ${12-h} · 30° = ${sm}°. Das ist der kleinere Winkel.`],[`${ds[0]}°`,`Das wäre der Winkel um ${ds[0]/30} Uhr.`],[`${ds[1]}°`,`Das wäre der Winkel um ${ds[1]/30} Uhr.`]),
+  c(`Ein Winkel ist ${n}° groß. Wie viele Grad fehlen bis zum Vollwinkel?`,[`${360-n}°`,`360° − ${n}° = ${360-n}°.`],[`${n-180}°`,`Das ist der Teil über 180°, nicht der Rest bis 360°.`],['180°','180° ist ein gestreckter Winkel. Der Rest bis 360° hängt von der Zahl ab.']),
+  c(`Du liest ${a}° und ${180-a}° ab. Der Winkel sieht stumpf aus. Welche Zahl gehört zum Winkel?`,[`${180-a}°`,`${180-a}° ist größer als 90°: stumpf.`],[`${a}°`,`${a}° ist kleiner als 90°: spitz.`],['Beide Zahlen','Ein Winkel hat nur eine Größe.']),
+  c('Du zeichnest einen Winkel von 120°. Der erste Schenkel zeigt vom Scheitelpunkt nach links. Welche Skala nimmst du?',['Die Skala, bei der die Null auf dem ersten Schenkel liegt.','Von der Null aus zählst du bis 120°.'],['Immer die äußere Skala.','Welche Skala richtig ist, hängt von der Null ab, nicht von innen oder außen.'],['Die Skala, die ich zuerst sehe.','Das ist Zufall und führt oft zu 60° statt 120°.'])
+]};
+
+const GAME={
+  id:'winkel-messen-zeichnen-k6-v1', lang:'de', title:'Escape Room: Dr. Schief und die Winkel',
+  time:900, penalty:60, hintCost:30, fx:true, once:false,
+  villain:{name:'DR. SCHIEF',
+    intro:['> Verbindung wird hergestellt ...','„Hahaha! Ich bin Dr. Schief. Ab heute ist hier alles schief!“','> Alle Geodreiecke sind verschwunden. Die Tür ist verriegelt.','> Countdown gestartet.'],
+    brief:'Dr. Schief hat euer Klassenzimmer eingesperrt. Löst drei Stationen: Tafel, Pult und Schrank. Jede Station gibt euch eine Ziffer. Mit dem Code öffnet ihr die Tür.',
+    start:'Viel Glück. Ihr braucht es.', taunts:['Falsch! Das war schief gedacht.','Daneben! Danke für die Zeit.','Zu krumm! Versucht es gerader.'],
+    solved:'Was?! Ihr seid zu gerade für mich.', win:'Nein! Ihr habt alles wieder gerade gerückt.', lose:'Die Tür bleibt zu. Alles bleibt schief.'},
+  levels:{basis:['Basis','Winkelarten und Ablesen'],standard:['Standard','Messen und Zeichnen'],profi:['Profi','Knobeln und Rechnen']},
+  stations:[
+    {name:'Tafel',icon:'✏️',type:'judge',n:5,task:'Dr. Schief hat Sätze an die Tafel geschrieben. Richtig oder falsch?',hint:'Spitz: kleiner als 90°. Recht: genau 90°. Stumpf: zwischen 90° und 180°. Die Länge der Schenkel ist egal.',pool:{basis:JB,standard:JS,profi:JP}},
+    {name:'Pult',icon:'📐',type:'input',n:3,task:'Das Geodreieck liegt am Winkel. Lies den Winkel ab und tippe die Zahl.',hint:'Suche die Null, die auf einem Schenkel liegt. Von dort liest du ab. Prüfe: Spitz heißt kleiner als 90°.',pool:{basis:IB,standard:IS,profi:IP}},
+    {name:'Schrank',icon:'🗄️',type:'choice',n:3,task:'Wähle die richtige Antwort.',hint:'Lies alle Antworten. Streiche zuerst, was sicher nicht passt.',pool:{basis:CB,standard:CS,profi:CP}}
+  ],
+  rules:[['Merksatz 1','Null auf den Schenkel','Lies an der Skala ab, bei der die Null auf dem Schenkel liegt.'],['Merksatz 2','Spitz, recht, stumpf','Spitz: kleiner als 90°. Recht: genau 90°. Stumpf: zwischen 90° und 180°. Gestreckt: 180°. Überstumpf: mehr als 180°.'],['Typische Falle','Falsche Skala','Prüfe mit dem Auge: Sieht der Winkel spitz aus, muss die Zahl kleiner als 90° sein.']],
+  t:{skip:'Intro überspringen ⏭',choose:'Wähle dein Niveau – damit startet die Uhr:',hint:'Hilfekarte',door:'Tür',
+    locked:'Die Tür bleibt zu. Euch fehlen noch Ziffern.',yes:'✔ Richtig',no:'✖ Falsch',send:'Senden',right:'Richtig!',
+    wrong:'Leider falsch.',solution:'Lösung',digit:'Ziffer',lock:'Zahlenschloss',code:'Stellt den Code ein.',unlock:'🔓 Öffnen',
+    back:'Zurück in den Raum',close:'Schließen',winTitle:'GESCHAFFT!',loseTitle:'GAME OVER',timeLeft:'Restzeit',
+    score:'Richtig',mistakes:'Fehler',hints:'Hilfekarten',review:'Fehler ansehen',rules:'Das merkt ihr euch',
+    once:'Dieses Spiel ist auf diesem Gerät abgeschlossen.',again:'Noch einmal spielen',level:'Niveau'}
+};
+/*GAME_END*/
+
+/*ENGINE : nicht ändern*/
+const $=s=>document.querySelector(s), T=GAME.t, V=GAME.villain, KEY='escape:'+GAME.id;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+let S=null, wheel=[0,0,0], cool=false;
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tasks&&s.deadline)S=s}catch(e){}return S}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function reset(){try{localStorage.removeItem(KEY)}catch(e){}S=null;wheel=[0,0,0];render();window.scrollTo(0,0)}
+const left=()=>Math.max(0,Math.ceil((S.deadline-Date.now())/1000));
+const solved=i=>Object.keys(S.ans[i]).length===S.tasks[i].length;
+const allSolved=()=>[0,1,2].every(solved);
+const show=a=>typeof a==='number'&&GAME.lang!=='en'?String(a).replace('.',','):String(a);
+const solution=(st,it)=>st.type==='judge'?(it.ok?T.yes:T.no):st.type==='choice'?it.o.find(o=>o.ok).t:show(it.a[0])+(it.unit?' '+it.unit:'');
+
+function toNum(s){
+  s=String(s).replace(/\s/g,'').replace('−','-');
+  if(GAME.lang!=='en'){if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.')}
+  return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null;
+}
+function matches(it,raw){
+  let v=String(raw).trim();
+  if(it.unit&&v.toLowerCase().endsWith(it.unit.toLowerCase()))v=v.slice(0,-it.unit.length);
+  const clean=s=>{s=String(s).trim().replace(/\s+/g,' ').replace(/[.!]$/,'');return it.strict?s:s.toLocaleLowerCase(GAME.lang)};
+  return it.a.some(a=>{
+    const n=typeof a==='number'?a:toNum(a);
+    if(n===null)return clean(v)===clean(a);
+    const m=toNum(v);return m!==null&&Math.abs(m-n)<=(it.tol||1e-9);
+  });
+}
+function draw(st,level){
+  let p=st.pool[level];p=shuffle(typeof p==='function'?p():p);
+  if(st.type==='judge'){
+    const f=p.filter(x=>!x.ok),k=Math.min(f.length,2+(Math.random()*2|0));
+    p=shuffle([...f.slice(0,k),...p.filter(x=>x.ok).slice(0,st.n-k)]);
+  }else p=p.slice(0,st.n);
+  return st.type==='choice'?p.map(x=>({...x,o:shuffle(x.o)})):p;
+}
+
+function say(text){
+  const m=document.createElement('div');m.className='msg';m.textContent=V.name+': '+text;
+  const c=$('#chat');c.append(m);while(c.children.length>2)c.firstChild.remove();setTimeout(()=>m.remove(),4500);
+}
+function anim(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),600)}
+function penaltyFx(sec){
+  const el=$('#timer');if(!el)return;
+  const p=document.createElement('b');p.className='pen';p.textContent='−'+mmss(sec);el.append(p);setTimeout(()=>p.remove(),1600);
+}
+function mistake(area){S.mistakes++;S.err[area]++;S.deadline-=GAME.penalty*1000}
+function punish(){
+  if(GAME.fx){anim($('#flash'),'on');anim($('#panel'),'shake')}
+  penaltyFx(GAME.penalty);say(shuffle(V.taunts)[0]);
+}
+/* Vor jeder Aktion: neuesten Stand holen, Zeit prüfen */
+function act(){
+  load();if(!S)return false;
+  if(S.result){render();return false}
+  if(left()<=0){finish(false);return false}
+  return true;
+}
+
+async function intro(){
+  $('#hud').hidden=true;
+  $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="term" id="term"></div><div class="row"><button class="btn" id="skip">${esc(T.skip)}</button></div><div id="brief" class="card" hidden></div>`;
+  const term=$('#term'),skipBtn=$('#skip'),b=$('#brief');let skip=false;skipBtn.onclick=()=>skip=true;
+  for(const line of V.intro){
+    const d=document.createElement('div');if(!line.startsWith('>'))d.className='v';term.append(d);
+    for(let i=1;i<=line.length&&!skip&&term.isConnected;i++){d.textContent=line.slice(0,i);await sleep(24)}
+    if(!term.isConnected)return;
+    d.textContent=line;if(!skip)await sleep(350);
+  }
+  skipBtn.hidden=true;b.hidden=false;
+  b.innerHTML=`<p>${esc(V.brief)}</p><p><b>${esc(T.choose)}</b></p><div class="row">${Object.entries(GAME.levels).map(([k,[n,d]])=>`<button class="btn" data-level="${k}">${esc(n)}<small>${esc(d)}</small></button>`).join('')}</div>`;
+  b.querySelectorAll('[data-level]').forEach(x=>x.onclick=()=>start(x.dataset.level));
+}
+function start(level){
+  if(load())return render();
+  S={level,tasks:GAME.stations.map(s=>draw(s,level)),ans:[{},{},{}],code:[0,1,2].map(()=>Math.random()*10|0),
+    deadline:Date.now()+GAME.time*1000,mistakes:0,hints:{},err:[0,0,0,0],result:null};
+  save();render();say(V.start);
+}
+function render(){
+  closeModal();
+  if(!S)return intro();
+  if(S.result)return end();
+  hud();room();
+}
+function hud(){
+  const h=$('#hud');h.hidden=false;
+  h.innerHTML=`<b>⚠ ${esc(V.name)}</b><div id="timer" role="timer"><span>${mmss(left())}</span></div><div>${GAME.stations.map((s,i)=>`<span class="slot ${solved(i)?'lit':''}" title="${esc(s.name)}">${solved(i)?S.code[i]:'–'}</span>`).join('')}</div>`;
+  tick();
+}
+function room(){
+  const app=$('#app');
+  app.innerHTML=SCENE()+`<div class="row">${GAME.stations.map((s,i)=>`<button class="btn ${solved(i)?'ok':''}" data-s="${i}">${s.icon} ${esc(s.name)}${solved(i)?' ✓':''}</button>`).join('')}<button class="btn ${allSolved()?'ok':''}" data-s="3">🚪 ${esc(T.door)}</button></div>`;
+  app.querySelectorAll('[data-s]').forEach(el=>{
+    const i=+el.dataset.s,go=()=>i<3?station(i):door();el.onclick=go;
+    if(el.tagName!=='BUTTON')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+  });
+}
+const head=title=>`<div class="head"><h2>${esc(title)}</h2><button class="btn" data-close aria-label="${esc(T.close)}">✕</button></div>`;
+function openModal(html,keep){
+  const m=$('#modal'),y=m.scrollTop;$('#panel').innerHTML=html;m.hidden=false;$('#app').inert=true;m.scrollTop=keep?y:0;
+  $('#panel').querySelectorAll('[data-close]').forEach(b=>b.onclick=back);
+}
+function closeModal(){$('#modal').hidden=true;$('#app').inert=false}
+function back(){closeModal();if(S&&!S.result)room()}
+
+function station(i,keep){
+  if(!act())return;
+  const st=GAME.stations[i],items=S.tasks[i],ans=S.ans[i],cur=items.findIndex((_,j)=>!ans[j]);
+  let h=head(st.icon+' '+st.name)+`<p>${esc(st.task)}</p>`;
+  if(S.hints[i])h+=`<div class="why ok">💡 ${esc(st.hint)}</div>`;
+  else if(!solved(i))h+=`<button class="btn warn" id="hint">💡 ${esc(T.hint)} −${mmss(GAME.hintCost)}</button>`;
+  items.forEach((it,j)=>{
+    const a=ans[j];
+    if(st.type==='input'&&!a&&j!==cur)return;
+    h+=`<div class="card">${it.fig||''}<p><b>${j+1}.</b> ${esc(it.q)}</p>`;
+    if(st.type==='choice'){
+      h+=it.o.map((o,k)=>`<button class="opt ${a?(o.ok?'ok':+a.v===k?'bad':''):''}" data-j="${j}" data-v="${k}" ${a?'disabled':''}>${a&&o.ok?'✓ ':a&&+a.v===k?'✗ ':''}${esc(o.t)}${a&&(o.ok||+a.v===k)?`<small>${esc(o.why)}</small>`:''}</button>`).join('');
+    }else if(a){
+      h+=`<div class="why ${a.ok?'ok':''}"><b>${esc(a.ok?T.right:T.wrong)}</b> ${st.type==='input'?`(${esc(a.v)}) `:''}${a.ok?'':`${esc(T.solution)}: ${esc(solution(st,it))}. `}${esc(it.why)}</div>`;
+    }else if(st.type==='judge'){
+      h+=`<div class="row"><button class="btn ok" data-j="${j}" data-v="1">${esc(T.yes)}</button><button class="btn bad" data-j="${j}" data-v="0">${esc(T.no)}</button></div>`;
+    }else{
+      h+=`<div class="row"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(it.q)}"><span>${esc(it.unit||'')}</span><button class="btn" id="send">${esc(T.send)}</button></div>`;
+    }
+    h+='</div>';
+  });
+  if(solved(i))h+=`<div class="card unlock">🔓 ${esc(T.digit)} ${i+1}: <b>${S.code[i]}</b><div class="row"><button class="btn ok" data-close>${esc(T.back)}</button></div></div>`;
+  openModal(h,keep);
+  const hint=$('#hint');
+  if(hint)hint.onclick=()=>{
+    if(!act()||S.hints[i])return;
+    S.hints[i]=1;S.deadline-=GAME.hintCost*1000;save();
+    if(left()<=0)return finish(false);
+    station(i,true);penaltyFx(GAME.hintCost);
+  };
+  $('#panel').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>answer(i,+b.dataset.j,b.dataset.v));
+  const send=$('#send');
+  if(send){
+    const input=$('#in'),go=()=>input.value.trim()?answer(i,cur,input.value.trim()):anim(input,'shake');
+    send.onclick=go;input.onkeydown=e=>{if(e.key==='Enter')go()};input.focus({preventScroll:true});
+  }
+}
+function answer(i,j,v){
+  if(!act()||S.ans[i][j])return;
+  const st=GAME.stations[i],it=S.tasks[i][j];
+  const ok=st.type==='judge'?(v==='1')===it.ok:st.type==='choice'?!!it.o[+v].ok:matches(it,v);
+  S.ans[i][j]={ok,v};if(!ok)mistake(i);save();
+  if(left()<=0)return finish(false);
+  hud();station(i,true);
+  if(!ok)punish();
+  if(solved(i))say(V.solved+' ('+T.digit+' '+(i+1)+': '+S.code[i]+')');
+}
+function door(){
+  if(!act())return;
+  if(!allSolved()){say(T.locked);anim($('#app'),'shake');return}
+  openModal(head('🔒 '+T.lock)+`<p>${esc(T.code)}</p><div class="row">${[0,1,2].map(w=>`<div class="wheel"><button class="btn" data-w="${w}" data-d="1" aria-label="${esc(T.digit)} ${w+1} +">▲</button><output id="w${w}">${wheel[w]}</output><button class="btn" data-w="${w}" data-d="9" aria-label="${esc(T.digit)} ${w+1} −">▼</button><small>${esc(GAME.stations[w].name)}</small></div>`).join('')}</div><div class="row"><button class="btn ok" id="unlock">${esc(T.unlock)}</button></div>`);
+  $('#panel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=+b.dataset.w;wheel[w]=(wheel[w]+ +b.dataset.d)%10;$('#w'+w).textContent=wheel[w]});
+  $('#unlock').onclick=()=>{
+    if(cool||!act())return;
+    if(wheel.every((v,w)=>v===S.code[w]))return finish(true);
+    mistake(3);save();
+    if(left()<=0)return finish(false);
+    hud();punish();cool=true;setTimeout(()=>cool=false,1200);
+  };
+}
+function finish(win){
+  if(!S||S.result)return;
+  S.result={win,left:win?left():0};save();$('#chat').textContent='';say(win?V.win:V.lose);end();
+}
+function end(){
+  closeModal();$('#hud').hidden=true;
+  const R=S.result,all=S.tasks.flatMap((items,i)=>items.map((it,j)=>({st:GAME.stations[i],it,a:S.ans[i][j]})));
+  const wrong=all.filter(x=>x.a&&!x.a.ok),right=all.filter(x=>x.a&&x.a.ok).length;
+  const stats=[[mmss(R.left),T.timeLeft],[right+'/'+all.length,T.score],[S.mistakes,T.mistakes],[Object.keys(S.hints).length,T.hints],[GAME.levels[S.level][0],T.level]];
+  $('#app').innerHTML=`<h1 style="color:var(--${R.win?'ok':'bad'})">${esc(R.win?T.winTitle:T.loseTitle)}</h1><p>${esc(V.name)}: ${esc(R.win?V.win:V.lose)}</p>
+  <div class="row">${stats.map(([v,l])=>`<div class="card"><h2>${esc(v)}</h2>${esc(l)}</div>`).join('')}</div>
+  <p>${[...GAME.stations.map(s=>s.name),T.lock].map((n,i)=>`${esc(n)}: ${S.err[i]}`).join(' · ')}</p>
+  ${wrong.length?`<details class="card"><summary>${esc(T.review)} (${wrong.length})</summary>${wrong.map(x=>`<div class="why"><b>${esc(x.it.q)}</b><br>${esc(T.solution)}: ${esc(solution(x.st,x.it))}<br>${esc(x.st.type==='choice'?x.it.o.find(o=>o.ok).why:x.it.why)}</div>`).join('')}</details>`:''}
+  <h2>${esc(T.rules)}</h2>${GAME.rules.map(([a,b,c])=>`<div class="card"><b>${esc(a)}</b><h2>${esc(b)}</h2>${esc(c)}</div>`).join('')}
+  ${GAME.once?`<p id="once">${esc(T.once)}</p>`:`<div class="row"><button class="btn" id="again">${esc(T.again)}</button></div>`}`;
+  window.scrollTo(0,0);
+  /* Lehrkraft-Reset: 5x auf den Schlusssatz tippen */
+  let taps=0;const once=$('#once');if(once)once.onclick=()=>{if(++taps>=5)reset()};
+  const again=$('#again');if(again)again.onclick=reset;
+}
+function tick(){
+  if(!S||S.result)return;
+  const t=left(),el=$('#timer');
+  if(el){el.firstChild.textContent=mmss(t);el.classList.toggle('danger',t<=60)}
+  if(t<=0)finish(false);
+}
+/* Selbsttest: __validate() muss [] liefern */
+window.__validate=(runs=300)=>{
+  const bad=new Set();
+  GAME.stations.forEach(st=>Object.keys(GAME.levels).forEach(lv=>{
+    for(let r=0;r<runs;r++){
+      const d=draw(st,lv),at=st.name+'/'+lv+': ';
+      if(d.length!==st.n){bad.add(at+'zu wenige Aufgaben');break}
+      if(new Set(d.map(x=>x.q+(x.fig||''))).size!==d.length)bad.add(at+'doppelte Aufgabe');
+      const f=d.filter(x=>!x.ok).length;
+      if(st.type==='judge'&&(f<2||f>3))bad.add(at+'Mischung wahr/falsch');
+      d.forEach(it=>{
+        if(st.type==='judge'&&(typeof it.ok!=='boolean'||!it.why))bad.add(at+'ok/why fehlt: '+it.q);
+        if(st.type==='choice'&&(it.o.length!==3||it.o.filter(o=>o.ok).length!==1||new Set(it.o.map(o=>o.t)).size!==3||it.o.some(o=>!o.why)))bad.add(at+'Optionen: '+it.q);
+        if(st.type==='input'&&(!it.why||!it.a.length||!it.a.every(a=>matches(it,show(a)))))bad.add(at+'Antwort/why: '+it.q);
+      });
+    }
+  }));
+  return [...bad];
+};
+
+/*SCENE_START : pro Thema neu zeichnen. Pflicht: je ein Element class="hot" mit data-s="0","1","2" und "3" (Tür)*/
+function SCENE(){
+  const st=GAME.stations,g=i=>solved(i)?'#39ff88':'#4a5d8a',lab=i=>esc(st[i].name)+(solved(i)?' ✓':'');
+  const ticks=Array.from({length:16},(_,k)=>`<line x1="${112+k*8}" y1="270" x2="${112+k*8}" y2="${k%5===0?259:264}" stroke="#35e0ff" stroke-width="1.5"/>`).join('');
+  return `<svg class="scene" viewBox="0 0 800 420" role="group" aria-label="${esc(GAME.title)}">
+  <rect width="800" height="300" rx="14" fill="#0f1a31"/><rect y="300" width="800" height="120" fill="#080d19"/><rect y="296" width="800" height="6" fill="#1b2744"/>
+  <g aria-hidden="true"><rect x="450" y="52" width="130" height="120" rx="4" fill="#0a1530" stroke="#3a4a70" stroke-width="5"/><path d="M515 52V172M450 112H580" stroke="#3a4a70" stroke-width="4"/>
+  <circle cx="548" cy="82" r="13" fill="#e9e3b4"/><circle cx="553" cy="78" r="12" fill="#0a1530"/><circle cx="476" cy="76" r="1.8" fill="#cfd8f5"/><circle cx="490" cy="142" r="1.8" fill="#cfd8f5"/><circle cx="562" cy="148" r="1.8" fill="#cfd8f5"/></g>
+  <g class="hot" data-s="0" tabindex="0" role="button" aria-label="${esc(st[0].name)}"><g transform="rotate(-2 215 113)">
+    <rect x="30" y="30" width="370" height="166" rx="8" fill="#6b4a2f" stroke="${g(0)}" stroke-width="5"/><rect x="44" y="44" width="342" height="128" rx="3" fill="#10382f"/><rect x="44" y="172" width="342" height="12" fill="#8a6340"/>
+    <text x="60" y="68" font-size="17" fill="#e9f1e4" opacity=".75" font-family="system-ui,sans-serif">${lab(0)}</text>
+    <path d="M120 150H275M120 150L232 66" stroke="#e9f1e4" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M160 150A40 40 0 0 0 152 126" stroke="#ffd36b" stroke-width="3" fill="none"/>
+    <text x="196" y="135" font-size="26" fill="#ffd36b" font-family="system-ui,sans-serif">α = ?</text>
+    <text x="262" y="110" font-size="17" fill="#e9f1e4" opacity=".8" font-family="system-ui,sans-serif" transform="rotate(8 262 110)">Alles schief!</text>
+    <rect x="330" y="166" width="22" height="6" rx="2" fill="#f4f1e8"/></g></g>
+  <g class="hot" data-s="1" tabindex="0" role="button" aria-label="${esc(st[1].name)}"><rect x="48" y="200" width="264" height="158" fill="transparent"/>
+    <polygon points="108,270 232,270 170,208" fill="#35e0ff" fill-opacity=".22" stroke="#35e0ff" stroke-width="3" stroke-linejoin="round"/>${ticks}
+    <rect x="60" y="270" width="240" height="16" rx="3" fill="#7a5638" stroke="${g(1)}" stroke-width="3"/><rect x="76" y="286" width="14" height="64" fill="#5b4029"/><rect x="270" y="286" width="14" height="64" fill="#5b4029"/>
+    <rect x="90" y="286" width="180" height="34" fill="#654630"/><circle cx="180" cy="303" r="5" fill="#c9a36a"/><path d="M258 262L296 248" stroke="#ffd36b" stroke-width="6" stroke-linecap="round"/>
+    <text x="180" y="380" font-size="20" text-anchor="middle" fill="#eaf0fb" font-family="system-ui,sans-serif">${lab(1)}</text></g>
+  <g class="hot" data-s="2" tabindex="0" role="button" aria-label="${esc(st[2].name)}"><rect x="330" y="228" width="140" height="124" rx="6" fill="#33466f" stroke="${g(2)}" stroke-width="4"/><path d="M400 228V352" stroke="#1e2b49" stroke-width="3"/>
+    <rect x="342" y="240" width="46" height="42" rx="3" fill="#2a3a5e"/><rect x="412" y="240" width="46" height="42" rx="3" fill="#2a3a5e"/><circle cx="390" cy="302" r="5" fill="#c9a36a"/><circle cx="410" cy="302" r="5" fill="#c9a36a"/>
+    <text x="400" y="380" font-size="20" text-anchor="middle" fill="#eaf0fb" font-family="system-ui,sans-serif">${lab(2)}</text></g>
+  <g class="hot" data-s="3" tabindex="0" role="button" aria-label="${esc(T.door)}"><rect x="610" y="60" width="160" height="300" rx="8" fill="#18203a" stroke="${allSolved()?'#39ff88':'#3a4a70'}" stroke-width="5"/>
+  <rect x="628" y="88" width="124" height="52" rx="6" fill="#0a1020" stroke="#3a4a70"/>
+  ${[0,1,2].map(i=>`<text x="${650+i*40}" y="125" font-size="36" text-anchor="middle" font-family="monospace" fill="${solved(i)?'#39ff88':'#56668f'}">${solved(i)?S.code[i]:'–'}</text>`).join('')}
+  <circle cx="742" cy="225" r="10" fill="#9aa3b8"/><text x="690" y="345" font-size="22" text-anchor="middle" fill="#39ff88" font-family="system-ui,sans-serif">EXIT</text></g></svg>`;
+}
+/*SCENE_END*/
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)back()});
+addEventListener('storage',e=>{if(e.key!==KEY)return;S=null;load();render()});
+if(new URLSearchParams(location.search).has('reset')){try{localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname)}catch(e){}}
+load();render();setInterval(tick,250);
+</script>
+</body>
+</html>
