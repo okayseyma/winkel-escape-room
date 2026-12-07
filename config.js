@@ -4,7 +4,7 @@ window.ESCAPE_CONFIG = {
   maxNum: 32,
   askName: true,
   beatSec: 10,
-  penalty: 'rechnen',
+  penalty: 'off',
   pollSec: 4,
   idleSec: 90,
   offlineSec: 35,
