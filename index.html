@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Winkel Escape Room</title>
 <style>
 :root{--bg:#060a13;--panel:#101828;--line:#2a3654;--txt:#eaf0fb;--mut:#9fadc8;--ac:#35e0ff;--ok:#39ff88;--bad:#ff5c77;--warn:#ffc857;--mono:ui-monospace,Menlo,Consolas,monospace}
@@ -60,6 +61,18 @@ input{flex:1;min-width:150px;height:48px;padding:0 12px;border-radius:10px;borde
 @keyframes fl{20%{opacity:.4}}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.numgrid .btn:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+.err{color:var(--bad);font-weight:700;min-height:1.5em}
+#hud{flex-wrap:wrap}
+#hudsub{flex:0 0 100%;display:flex;justify-content:space-between;gap:10px;font:14px var(--mono);color:var(--mut)}
+#hudsub .warnline{color:var(--warn);font-weight:700}
+.sq{font:700 38px var(--mono);text-align:center;margin:8px 0;color:var(--ac)}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin:8px 0 14px}
+.numgrid .btn{min-height:48px;padding:6px 0;text-align:center}
+.numgrid .btn[aria-pressed="true"]{background:var(--ac);color:#04121a}
+.note{color:var(--mut);font-size:15px}
+.whobar{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;color:var(--mut);font-family:var(--mono);font-size:15px}
+.link{min-height:44px;padding:0 8px;border:0;background:none;color:var(--ac);text-decoration:underline;font:inherit}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}#flash{display:none}}
 /* Winkel-Figuren */
 .fg{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--txt)}
@@ -81,6 +94,7 @@ input{flex:1;min-width:150px;height:48px;padding:0 12px;border-radius:10px;borde
 </style>
 </head>
 <body>
+<script src="config.js" onerror="void 0"></script>
 <header id="hud" hidden></header>
 <main id="app" class="wrap"></main>
 <div id="modal" hidden><div id="panel" class="card" role="dialog" aria-modal="true"></div></div>
@@ -249,8 +263,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
 let S=null, wheel=[0,0,0], cool=false;
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tasks&&s.deadline)S=s}catch(e){}return S}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function reset(){try{localStorage.removeItem(KEY)}catch(e){}S=null;wheel=[0,0,0];render();window.scrollTo(0,0)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}track()}/*TRACK-Haken*/
+function reset(){try{localStorage.removeItem(KEY)}catch(e){}S=null;wheel=[0,0,0];render();window.scrollTo(0,0);track()}/*TRACK-Haken*/
 const left=()=>Math.max(0,Math.ceil((S.deadline-Date.now())/1000));
 const solved=i=>Object.keys(S.ans[i]).length===S.tasks[i].length;
 const allSolved=()=>[0,1,2].every(solved);
@@ -300,12 +314,14 @@ function act(){
   load();if(!S)return false;
   if(S.result){render();return false}
   if(left()<=0){finish(false);return false}
+  if(S.pen){strafDialog();return false}/*STRAFE-Haken*/
   return true;
 }
 
 async function intro(){
   $('#hud').hidden=true;
-  $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="term" id="term"></div><div class="row"><button class="btn" id="skip">${esc(T.skip)}</button></div><div id="brief" class="card" hidden></div>`;
+  $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1>${whoBar()}<div class="term" id="term"></div><div class="row"><button class="btn" id="skip">${esc(T.skip)}</button></div><div id="brief" class="card" hidden></div>`;
+  wireWho();/*TRACK-Haken*/
   const term=$('#term'),skipBtn=$('#skip'),b=$('#brief');let skip=false;skipBtn.onclick=()=>skip=true;
   for(const line of V.intro){
     const d=document.createElement('div');if(!line.startsWith('>'))d.className='v';term.append(d);
@@ -325,13 +341,15 @@ function start(level){
 }
 function render(){
   closeModal();
+  if(TRACK_ON&&!WHO)return who();/*TRACK-Haken*/
   if(!S)return intro();
   if(S.result)return end();
   hud();room();
+  if(S.pen)strafDialog();/*STRAFE-Haken*/
 }
 function hud(){
   const h=$('#hud');h.hidden=false;
-  h.innerHTML=`<b>⚠ ${esc(V.name)}</b><div id="timer" role="timer"><span>${mmss(left())}</span></div><div>${GAME.stations.map((s,i)=>`<span class="slot ${solved(i)?'lit':''}" title="${esc(s.name)}">${solved(i)?S.code[i]:'–'}</span>`).join('')}</div>`;
+  h.innerHTML=`<b>⚠ ${esc(V.name)}</b><div id="timer" role="timer"><span>${mmss(left())}</span></div><div>${GAME.stations.map((s,i)=>`<span class="slot ${solved(i)?'lit':''}" title="${esc(s.name)}">${solved(i)?S.code[i]:'–'}</span>`).join('')}</div>${hudSub()}`;/*TRACK-Haken*/
   tick();
 }
 function room(){
@@ -348,7 +366,7 @@ function openModal(html,keep){
   $('#panel').querySelectorAll('[data-close]').forEach(b=>b.onclick=back);
 }
 function closeModal(){$('#modal').hidden=true;$('#app').inert=false}
-function back(){closeModal();if(S&&!S.result)room()}
+function back(){if(S&&S.pen)return;/*STRAFE-Haken*/closeModal();if(S&&!S.result)room()}
 
 function station(i,keep){
   if(!act())return;
@@ -394,7 +412,7 @@ function answer(i,j,v){
   S.ans[i][j]={ok,v};if(!ok)mistake(i);save();
   if(left()<=0)return finish(false);
   hud();station(i,true);
-  if(!ok)punish();
+  if(!ok){punish();strafStart(i)}/*STRAFE-Haken*/
   if(solved(i))say(V.solved+' ('+T.digit+' '+(i+1)+': '+S.code[i]+')');
 }
 function door(){
@@ -407,7 +425,7 @@ function door(){
     if(wheel.every((v,w)=>v===S.code[w]))return finish(true);
     mistake(3);save();
     if(left()<=0)return finish(false);
-    hud();punish();cool=true;setTimeout(()=>cool=false,1200);
+    hud();punish();cool=true;setTimeout(()=>cool=false,1200);strafStart(3);/*STRAFE-Haken*/
   };
 }
 function finish(win){
@@ -486,10 +504,135 @@ function SCENE(){
 }
 /*SCENE_END*/
 
+/*TRACK_START : Anmeldung (Nummer + Vorname) und Meldungen an die Lehrkraft.
+  Nur aktiv, wenn config.js einen "endpoint" enthält. Ohne config.js läuft das Spiel wie vorher.*/
+const CFG=window.ESCAPE_CONFIG||{}, TRACK_ON=!!CFG.endpoint, ROOM=CFG.room||'winkel-escape-room';
+const WHO_KEY='escape-who:'+ROOM, SID_KEY='escape-sid';
+let WHO=null, SID='', seq=0, lastAct=Date.now();
+const rid=()=>Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');
+if(TRACK_ON){
+  try{SID=localStorage.getItem(SID_KEY)||'';if(!/^[\w-]{8,40}$/.test(SID)){SID=rid();localStorage.setItem(SID_KEY,SID)}
+    const w=JSON.parse(localStorage.getItem(WHO_KEY));if(w&&w.num)WHO=w}catch(e){if(!SID)SID=rid()}
+}
+function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
+function fetchJson(params){
+  const sig=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(6000):undefined;
+  return fetch(CFG.endpoint+'?'+new URLSearchParams({...params,room:ROOM,sid:SID,_:Date.now()}),{cache:'no-store',signal:sig}).then(r=>r.json());
+}
+function who(){
+  closeModal();$('#hud').hidden=true;
+  const max=CFG.maxNum||32,askName=CFG.askName!==false;let num=0;
+  $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="card" id="who"><h2>Wer bist du?</h2>
+  <p><b>${askName?'1. ':''}Wähle deine Nummer.</b></p>
+  <div class="numgrid" role="group" aria-label="Nummer">${Array.from({length:max},(_,i)=>`<button class="btn" data-n="${i+1}" aria-pressed="false">${i+1}</button>`).join('')}</div>
+  ${askName?`<p><b>2. Schreibe deinen Vornamen.</b></p><div class="row"><input id="wname" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Vorname"></div>`:''}
+  <p class="note">Deine Lehrerin sieht ${askName?'deine Nummer, deinen Vornamen,':'deine Nummer,'} deine Ergebnisse und ob du die Seite verlässt.</p>
+  <div class="err" id="wmsg" role="alert"></div>
+  <div class="row"><button class="btn ok" id="wgo" disabled>Los geht’s</button></div></div>`;
+  const go=$('#wgo'),inp=$('#wname'),msg=$('#wmsg');
+  const check=()=>{go.disabled=!(num&&(!askName||cleanName(inp.value)))};
+  const lock=n=>{const b=$('#who [data-n="'+n+'"]');if(!b)return;b.disabled=true;b.title='schon vergeben';b.setAttribute('aria-pressed','false');if(num===n){num=0;check()}};
+  $('#who').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+    num=+b.dataset.n;msg.textContent='';$('#who').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));check();if(inp&&!inp.value)inp.focus({preventScroll:true})});
+  fetchJson({action:'taken'}).then(j=>{if(j&&j.ok&&$('#who'))j.taken.forEach(lock)}).catch(()=>{});
+  const submit=async()=>{
+    check();if(go.disabled)return;go.disabled=true;go.textContent='…';
+    const name=askName?cleanName(inp.value):'';
+    let res=null;try{res=await fetchJson({action:'claim',num,name})}catch(e){}
+    go.textContent='Los geht’s';
+    if(res&&res.ok===false&&res.error==='taken'){const n=num;lock(n);msg.textContent='Diese Nummer ist schon vergeben. Wähle eine andere.';return}
+    if(res&&res.ok===false){go.disabled=false;msg.textContent='Das hat nicht geklappt. Versuche es noch einmal.';return}
+    WHO={num,name};
+    try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}
+    send('hello');render();
+  };
+  go.onclick=submit;
+  if(inp){inp.oninput=check;inp.onkeydown=e=>{if(e.key==='Enter')submit()}}
+}
+const whoBar=()=>TRACK_ON&&WHO?`<p class="whobar">👤 Nr. ${WHO.num}${WHO.name?' · '+esc(WHO.name):''} <button class="link" id="wchg">ändern</button></p>`:'';
+function wireWho(){const b=$('#wchg');if(b)b.onclick=()=>{WHO=null;try{localStorage.removeItem(WHO_KEY)}catch(e){}render()}}
+
+function snap(type){
+  const o={type,room:ROOM,sid:SID,num:WHO.num,name:WHO.name,state:'lobby',
+    ts:Date.now()*1000+(++seq%1000),away:document.hidden?1:0,idle:Math.round((Date.now()-lastAct)/1000)};
+  if(S){
+    let ok=0,bad=0;S.ans.forEach(a=>Object.values(a).forEach(x=>x.ok?ok++:bad++));
+    Object.assign(o,{state:S.result?(S.result.win?'win':'lose'):'play',level:S.level,ok,bad,total:S.tasks.reduce((n,t)=>n+t.length,0),
+      door:S.err[3],hints:Object.keys(S.hints).length,solved:[0,1,2].map(i=>solved(i)?1:0),err:S.err.slice(),
+      left:S.result?S.result.left:left()});
+  }
+  return o;
+}
+let LEFT=false; /* Seite wird geschlossen: nach "leave" nichts Älteres/Neueres mehr senden, sonst überschreibt es "leave" */
+function send(type,beacon){
+  if(!TRACK_ON||!WHO)return;
+  if(LEFT&&type!=='hello'&&type!=='back')return;
+  if(type==='leave')LEFT=true;
+  try{
+    const body=JSON.stringify(snap(type));
+    if(beacon&&navigator.sendBeacon&&navigator.sendBeacon(CFG.endpoint,new Blob([body],{type:'text/plain;charset=UTF-8'})))return;
+    fetch(CFG.endpoint,{method:'POST',body,mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'}}).catch(()=>{});
+  }catch(e){}
+}
+function track(){send('progress')}
+function hudSub(){
+  if(!TRACK_ON||!WHO||!S)return '';
+  const n=S.awN||0;
+  return `<div id="hudsub"><span>👤 Nr. ${WHO.num}${WHO.name?' · '+esc(WHO.name):''}</span>${n?`<span class="warnline" title="Deine Lehrerin sieht, wenn du die Seite verlässt.">⚠ Weg: ${n}× · ${mmss(S.awSec||0)}</span>`:''}</div>`;
+}
+/*TRACK_END*/
+
+/*STRAFE_START : Nach einer falschen Antwort muss erst eine Rechenaufgabe gelöst werden.
+  config.js: penalty:'rechnen' (Plus und Mal), 'winkel' (Winkel ergänzen) oder 'off'.*/
+const STRAFE=['rechnen','winkel','off'].includes(CFG.penalty)?CFG.penalty:'rechnen';
+const ri=(a,b)=>a+(Math.random()*(b-a+1)|0), coin=()=>Math.random()<.5;
+function strafTask(level,mode){
+  if(mode==='winkel'){
+    if(level==='basis'){if(coin()){const x=ri(1,17)*5;return{q:`90° − ${x}° = ?`,a:90-x}}const x=ri(2,17)*10;return{q:`180° − ${x}° = ?`,a:180-x}}
+    if(level==='standard'){if(coin()){const x=ri(21,179);return{q:`180° − ${x}° = ?`,a:180-x}}const x=ri(181,339);return{q:`360° − ${x}° = ?`,a:360-x}}
+    if(coin()){const a=ri(30,80),b=ri(30,80);return{q:`180° − ${a}° − ${b}° = ?`,a:180-a-b}}
+    const a=ri(60,150),b=ri(60,150);return{q:`360° − ${a}° − ${b}° = ?`,a:360-a-b};
+  }
+  if(level==='basis'){if(coin()){const a=ri(12,79),b=ri(11,60);return{q:`${a} + ${b} = ?`,a:a+b}}const a=ri(3,9),b=ri(3,9);return{q:`${a} · ${b} = ?`,a:a*b}}
+  if(level==='standard'){if(coin()){const a=ri(12,49),b=ri(3,9);return{q:`${a} · ${b} = ?`,a:a*b}}const a=ri(120,480),b=ri(110,420);return{q:`${a} + ${b} = ?`,a:a+b}}
+  if(coin()){const a=ri(6,12),b=ri(6,12),c=ri(11,49);return{q:`${a} · ${b} + ${c} = ?`,a:a*b+c}}
+  const a=ri(3,9),b=ri(3,9),c=ri(3,9);return{q:`(${a} + ${b}) · ${c} = ?`,a:(a+b)*c};
+}
+function strafStart(from){
+  if(STRAFE==='off'||!S||S.result)return;
+  S.pen={...strafTask(S.level,STRAFE),from};save();strafDialog();
+}
+function strafDialog(){
+  const P=S.pen;
+  openModal(`<div class="head"><h2>⛔ Strafaufgabe</h2></div><p>Das war falsch. Rechne erst diese Aufgabe. Dann geht es weiter.</p>
+  <div class="card"><p class="sq">${esc(P.q)}</p><div class="row"><input id="sin" inputmode="numeric" autocomplete="off" aria-label="Ergebnis"><button class="btn ok" id="ssend">Prüfen</button></div><div class="err" id="smsg" role="alert"></div></div>`);
+  const inp=$('#sin'),go=()=>{
+    if(toNum(inp.value)===P.a){S.pen=null;save();if(P.from<3)station(P.from,true);else door()}
+    else{$('#smsg').textContent='Noch nicht richtig. Rechne noch einmal.';anim(inp,'shake');inp.select()}
+  };
+  $('#ssend').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};inp.focus({preventScroll:true});
+}
+/*STRAFE_END*/
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)back()});
 addEventListener('storage',e=>{if(e.key!==KEY)return;S=null;load();render()});
 if(new URLSearchParams(location.search).has('reset')){try{localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname)}catch(e){}}
 load();render();setInterval(tick,250);
+if(TRACK_ON){
+  if(S&&S.awSince&&!document.hidden){S.awSec=(S.awSec||0)+Math.round((Date.now()-S.awSince)/1000);S.awSince=0;save()}
+  ['pointerdown','keydown','touchstart','wheel'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',()=>{
+    if(S&&!S.result){
+      if(document.hidden){S.awN=(S.awN||0)+1;S.awSince=Date.now();save()}
+      else if(S.awSince){S.awSec=(S.awSec||0)+Math.round((Date.now()-S.awSince)/1000);S.awSince=0;save();if(!$('#hud').hidden)hud()}
+    }
+    send(document.hidden?'away':'back',document.hidden);
+  });
+  addEventListener('pagehide',()=>send('leave',true));
+  addEventListener('pageshow',e=>{if(e.persisted){LEFT=false;send('back')}});
+  setInterval(()=>{if(!document.hidden)send('beat')},(CFG.beatSec||10)*1000);
+  send('hello');
+}
 </script>
 </body>
 </html>
