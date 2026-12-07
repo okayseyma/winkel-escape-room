@@ -511,26 +511,30 @@ if(TRACK_ON){
     const w=JSON.parse(localStorage.getItem(WHO_KEY));if(w&&w.num){WHO=w;PREV={num:w.num,name:w.name||''}}}catch(e){if(!SID)SID=rid()}
 }
 function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
-function fetchJson(params){
-  const sig=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(6000):undefined;
+function fetchJson(params,ms){
+  const sig=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms||6000):undefined;
   return fetch(CFG.endpoint+'?'+new URLSearchParams({...params,room:ROOM,sid:SID,_:Date.now()}),{cache:'no-store',signal:sig}).then(r=>r.json());
 }
+function errKind(e){const n=e&&e.name;return n==='TimeoutError'||n==='AbortError'?'Zeitüberschreitung':n==='SyntaxError'?'Antwort ist keine JSON-Datei':n==='TypeError'?'Netzwerk oder Sperre':String(n||'unbekannt')}
 function who(){
   closeModal();$('#hud').hidden=true;
   const askName=CFG.askName!==false;
   $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="card" id="who"><h2>Wer bist du?</h2>
   ${askName?`<p><b>Schreibe deinen Vornamen.</b></p><div class="row"><input id="wname" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Vorname" value="${esc(PREV.name)}"></div>`:`<p>Tippe auf „Los geht’s“. Du bekommst eine Nummer.</p>`}
   <p class="note">Deine Lehrerin sieht ${askName?'deinen Vornamen, deine Nummer,':'deine Nummer,'} deine Ergebnisse und ob du die Seite verlässt.</p>
-  <div class="err" id="wmsg" role="alert"></div>
+  <div class="err" id="wmsg" role="alert"></div><p class="note" id="wdbg"></p>
   <div class="row"><button class="btn ok" id="wgo" disabled>Los geht’s</button></div></div>`;
   const go=$('#wgo'),inp=$('#wname'),msg=$('#wmsg');
   const check=()=>{go.disabled=!(!askName||cleanName(inp.value))};
   check();
   const submit=async()=>{
-    check();if(go.disabled)return;go.disabled=true;go.textContent='…';msg.textContent='';
+    check();if(go.disabled)return;go.disabled=true;go.textContent='…';msg.textContent='Einen Moment …';$('#wdbg').textContent='';
     const name=askName?cleanName(inp.value):'';
-    let res=null;try{res=await fetchJson({action:'claim',num:PREV.num||'',name})}catch(e){}
-    go.textContent='Los geht’s';
+    let res=null,why='';
+    for(let t=0;t<2&&!res;t++){            /* der erste Aufruf kann bei Google ein paar Sekunden dauern */
+      try{res=await fetchJson({action:'claim',num:PREV.num||'',name},15000)}catch(e){why=errKind(e);if(e&&(e.name==='TimeoutError'||e.name==='AbortError'))break;await new Promise(r=>setTimeout(r,800))}
+    }
+    go.textContent='Los geht’s';msg.textContent='';
     if(res&&res.ok===true&&res.num){
       WHO={num:res.num,name};PREV={num:res.num,name};
       try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}
@@ -538,6 +542,7 @@ function who(){
     }
     check();
     msg.textContent=res&&res.error==='full'?'Die Klasse ist voll. Sage es deiner Lehrerin.':res?'Das hat nicht geklappt. Versuche es noch einmal.':'Keine Verbindung. Prüfe das WLAN und tippe noch einmal.';
+    $('#wdbg').textContent=res?'Technik: Antwort '+JSON.stringify(res).slice(0,80):why?'Technik: '+why:'';
   };
   go.onclick=submit;
   if(inp){inp.oninput=check;inp.onkeydown=e=>{if(e.key==='Enter')submit()};inp.focus({preventScroll:true})}
@@ -626,7 +631,7 @@ if(TRACK_ON){
   setInterval(()=>{if(!document.hidden)send('beat')},(CFG.beatSec||10)*1000);
   /* Wiedereinstieg: Server bestätigt die Nummer dieses Geräts (oder gibt eine neue, falls sie inzwischen anderweitig vergeben ist) */
   if(WHO){
-    fetchJson({action:'claim',num:WHO.num,name:WHO.name||''}).then(j=>{
+    fetchJson({action:'claim',num:WHO.num,name:WHO.name||''},12000).then(j=>{
       if(j&&j.ok&&j.num&&j.num!==WHO.num){WHO.num=j.num;PREV.num=j.num;try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}}
     }).catch(()=>{}).then(()=>{READY=true;send('hello');if(S&&!S.result&&!$('#hud').hidden)hud()});
   }
