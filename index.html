@@ -61,15 +61,11 @@ input{flex:1;min-width:150px;height:48px;padding:0 12px;border-radius:10px;borde
 @keyframes fl{20%{opacity:.4}}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.numgrid .btn:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
 .err{color:var(--bad);font-weight:700;min-height:1.5em}
 #hud{flex-wrap:wrap}
 #hudsub{flex:0 0 100%;display:flex;justify-content:space-between;gap:10px;font:14px var(--mono);color:var(--mut)}
 #hudsub .warnline{color:var(--warn);font-weight:700}
 .sq{font:700 38px var(--mono);text-align:center;margin:8px 0;color:var(--ac)}
-.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin:8px 0 14px}
-.numgrid .btn{min-height:48px;padding:6px 0;text-align:center}
-.numgrid .btn[aria-pressed="true"]{background:var(--ac);color:#04121a}
 .note{color:var(--mut);font-size:15px}
 .whobar{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;color:var(--mut);font-family:var(--mono);font-size:15px}
 .link{min-height:44px;padding:0 8px;border:0;background:none;color:var(--ac);text-decoration:underline;font:inherit}
@@ -504,15 +500,15 @@ function SCENE(){
 }
 /*SCENE_END*/
 
-/*TRACK_START : Anmeldung (Nummer + Vorname) und Meldungen an die Lehrkraft.
+/*TRACK_START : Anmeldung (nur Vorname, die Nummer vergibt der Server) und Meldungen an die Lehrkraft.
   Nur aktiv, wenn config.js einen "endpoint" enthält. Ohne config.js läuft das Spiel wie vorher.*/
 const CFG=window.ESCAPE_CONFIG||{}, TRACK_ON=!!CFG.endpoint, ROOM=CFG.room||'winkel-escape-room';
 const WHO_KEY='escape-who:'+ROOM, SID_KEY='escape-sid';
-let WHO=null, SID='', seq=0, lastAct=Date.now();
+let WHO=null, PREV={num:0,name:''}, READY=false, SID='', seq=0, lastAct=Date.now();
 const rid=()=>Array.from({length:16},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');
 if(TRACK_ON){
   try{SID=localStorage.getItem(SID_KEY)||'';if(!/^[\w-]{8,40}$/.test(SID)){SID=rid();localStorage.setItem(SID_KEY,SID)}
-    const w=JSON.parse(localStorage.getItem(WHO_KEY));if(w&&w.num)WHO=w}catch(e){if(!SID)SID=rid()}
+    const w=JSON.parse(localStorage.getItem(WHO_KEY));if(w&&w.num){WHO=w;PREV={num:w.num,name:w.name||''}}}catch(e){if(!SID)SID=rid()}
 }
 function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
 function fetchJson(params){
@@ -521,36 +517,33 @@ function fetchJson(params){
 }
 function who(){
   closeModal();$('#hud').hidden=true;
-  const max=CFG.maxNum||32,askName=CFG.askName!==false;let num=0;
+  const askName=CFG.askName!==false;
   $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="card" id="who"><h2>Wer bist du?</h2>
-  <p><b>${askName?'1. ':''}Wähle deine Nummer.</b></p>
-  <div class="numgrid" role="group" aria-label="Nummer">${Array.from({length:max},(_,i)=>`<button class="btn" data-n="${i+1}" aria-pressed="false">${i+1}</button>`).join('')}</div>
-  ${askName?`<p><b>2. Schreibe deinen Vornamen.</b></p><div class="row"><input id="wname" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Vorname"></div>`:''}
-  <p class="note">Deine Lehrerin sieht ${askName?'deine Nummer, deinen Vornamen,':'deine Nummer,'} deine Ergebnisse und ob du die Seite verlässt.</p>
+  ${askName?`<p><b>Schreibe deinen Vornamen.</b></p><div class="row"><input id="wname" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Vorname" value="${esc(PREV.name)}"></div>`:`<p>Tippe auf „Los geht’s“. Du bekommst eine Nummer.</p>`}
+  <p class="note">Deine Lehrerin sieht ${askName?'deinen Vornamen, deine Nummer,':'deine Nummer,'} deine Ergebnisse und ob du die Seite verlässt.</p>
   <div class="err" id="wmsg" role="alert"></div>
   <div class="row"><button class="btn ok" id="wgo" disabled>Los geht’s</button></div></div>`;
   const go=$('#wgo'),inp=$('#wname'),msg=$('#wmsg');
-  const check=()=>{go.disabled=!(num&&(!askName||cleanName(inp.value)))};
-  const lock=n=>{const b=$('#who [data-n="'+n+'"]');if(!b)return;b.disabled=true;b.title='schon vergeben';b.setAttribute('aria-pressed','false');if(num===n){num=0;check()}};
-  $('#who').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
-    num=+b.dataset.n;msg.textContent='';$('#who').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));check();if(inp&&!inp.value)inp.focus({preventScroll:true})});
-  fetchJson({action:'taken'}).then(j=>{if(j&&j.ok&&$('#who'))j.taken.forEach(lock)}).catch(()=>{});
+  const check=()=>{go.disabled=!(!askName||cleanName(inp.value))};
+  check();
   const submit=async()=>{
-    check();if(go.disabled)return;go.disabled=true;go.textContent='…';
+    check();if(go.disabled)return;go.disabled=true;go.textContent='…';msg.textContent='';
     const name=askName?cleanName(inp.value):'';
-    let res=null;try{res=await fetchJson({action:'claim',num,name})}catch(e){}
+    let res=null;try{res=await fetchJson({action:'claim',num:PREV.num||'',name})}catch(e){}
     go.textContent='Los geht’s';
-    if(res&&res.ok===false&&res.error==='taken'){const n=num;lock(n);msg.textContent='Diese Nummer ist schon vergeben. Wähle eine andere.';return}
-    if(res&&res.ok===false){go.disabled=false;msg.textContent='Das hat nicht geklappt. Versuche es noch einmal.';return}
-    WHO={num,name};
-    try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}
-    send('hello');render();
+    if(res&&res.ok===true&&res.num){
+      WHO={num:res.num,name};PREV={num:res.num,name};
+      try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}
+      READY=true;send('hello');render();return;
+    }
+    check();
+    msg.textContent=res&&res.error==='full'?'Die Klasse ist voll. Sage es deiner Lehrerin.':res?'Das hat nicht geklappt. Versuche es noch einmal.':'Keine Verbindung. Prüfe das WLAN und tippe noch einmal.';
   };
   go.onclick=submit;
-  if(inp){inp.oninput=check;inp.onkeydown=e=>{if(e.key==='Enter')submit()}}
+  if(inp){inp.oninput=check;inp.onkeydown=e=>{if(e.key==='Enter')submit()};inp.focus({preventScroll:true})}
 }
-const whoBar=()=>TRACK_ON&&WHO?`<p class="whobar">👤 Nr. ${WHO.num}${WHO.name?' · '+esc(WHO.name):''} <button class="link" id="wchg">ändern</button></p>`:'';
-function wireWho(){const b=$('#wchg');if(b)b.onclick=()=>{WHO=null;try{localStorage.removeItem(WHO_KEY)}catch(e){}render()}}
+const whoBar=()=>TRACK_ON&&WHO?`<p class="whobar">👤 Nr. ${WHO.num}${WHO.name?' · '+esc(WHO.name):''} <button class="link" id="wchg">Name ändern</button></p>`:'';
+function wireWho(){const b=$('#wchg');if(b)b.onclick=()=>{PREV={num:WHO.num,name:WHO.name||''};WHO=null;READY=false;try{localStorage.removeItem(WHO_KEY)}catch(e){}render()}}
 
 function snap(type){
   const o={type,room:ROOM,sid:SID,num:WHO.num,name:WHO.name,state:'lobby',
@@ -565,7 +558,7 @@ function snap(type){
 }
 let LEFT=false; /* Seite wird geschlossen: nach "leave" nichts Älteres/Neueres mehr senden, sonst überschreibt es "leave" */
 function send(type,beacon){
-  if(!TRACK_ON||!WHO)return;
+  if(!TRACK_ON||!WHO||!READY)return;
   if(LEFT&&type!=='hello'&&type!=='back')return;
   if(type==='leave')LEFT=true;
   try{
@@ -631,7 +624,12 @@ if(TRACK_ON){
   addEventListener('pagehide',()=>send('leave',true));
   addEventListener('pageshow',e=>{if(e.persisted){LEFT=false;send('back')}});
   setInterval(()=>{if(!document.hidden)send('beat')},(CFG.beatSec||10)*1000);
-  send('hello');
+  /* Wiedereinstieg: Server bestätigt die Nummer dieses Geräts (oder gibt eine neue, falls sie inzwischen anderweitig vergeben ist) */
+  if(WHO){
+    fetchJson({action:'claim',num:WHO.num,name:WHO.name||''}).then(j=>{
+      if(j&&j.ok&&j.num&&j.num!==WHO.num){WHO.num=j.num;PREV.num=j.num;try{localStorage.setItem(WHO_KEY,JSON.stringify(WHO))}catch(e){}}
+    }).catch(()=>{}).then(()=>{READY=true;send('hello');if(S&&!S.result&&!$('#hud').hidden)hud()});
+  }
 }
 </script>
 </body>
