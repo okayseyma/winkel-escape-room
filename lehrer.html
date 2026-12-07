@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>Escape Room · Lehrkraft</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fa;--pn:#fff;--ln:#d5dbe6;--tx:#18202f;--mu:#566079;--ok:#0b7a3b;--okb:#e3f5ea;--wn:#8a5a00;--wnb:#fff1d6;--bd:#b3261e;--bdb:#fde7e5;--ac:#1d4fd7;--acb:#e6edff;
+  --mono:ui-monospace,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--pn:#182033;--ln:#2c3752;--tx:#e8edf8;--mu:#9aa6c2;--ok:#4fe08a;--okb:#12301f;--wn:#ffc857;--wnb:#33280f;--bd:#ff7b8a;--bdb:#3a1620;--ac:#7fa6ff;--acb:#1a2850;}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+h1{font-size:21px;margin:0;flex:1 1 auto}
+.conn{font-size:14px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.dot.off{background:var(--bd)}
+.btn{min-height:44px;padding:6px 14px;border:1.5px solid var(--ln);border-radius:9px;background:var(--pn)}
+.btn:hover{border-color:var(--ac)}
+.btn.on{background:var(--acb);border-color:var(--ac)}
+.btn.warn{border-color:var(--bd);color:var(--bd)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:10px;border:2px solid var(--bd);background:var(--bdb);font-weight:600}
+#banner span{flex:1 1 240px}
+.note{padding:10px 14px;border-radius:10px;border:1.5px solid var(--wn);background:var(--wnb);margin-bottom:12px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 14px}
+.sum .card b{display:block;font-size:30px;line-height:1.1;font-family:var(--mono)}
+.sum .card small{color:var(--mu)}
+.sum .att b{color:var(--bd)}.sum .att.zero b{color:var(--ok)}
+.cols{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+@media(min-width:1560px){.cols{grid-template-columns:minmax(0,1fr) 340px}aside{grid-template-columns:1fr}}
+.tw{overflow-x:auto;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:820px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--ln);white-space:nowrap}
+td.act{white-space:normal;min-width:200px;line-height:1.3}
+th{position:sticky;top:0;background:var(--pn);font-size:14px;color:var(--mu);font-weight:600}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+td.nr{font-family:var(--mono);font-weight:700;font-size:18px}
+tr:last-child td{border-bottom:0}
+tr.flash td{animation:fl 1.1s ease-in-out 7}
+@keyframes fl{50%{background:var(--bdb)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
+.tile{position:relative;display:flex;flex-direction:column;gap:2px;min-height:118px;padding:8px 10px;border:2px solid var(--ln);border-radius:12px;background:var(--pn)}
+.tile .tn{font:800 28px/1 var(--mono)}
+.tile .tname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
+.tile .tst{font-size:14px;line-height:1.25}
+.tile .tfoot{margin-top:auto;display:flex;justify-content:space-between;gap:6px;font:13px var(--mono);color:var(--mu)}
+.tile .rm{position:absolute;top:6px;right:6px;min-height:30px;min-width:30px;padding:0 6px}
+.tile.s-active{border-color:var(--ok);background:var(--okb)}
+.tile.s-away,.tile.s-gone,.tile.s-offline{border-color:var(--bd);background:var(--bdb)}
+.tile.s-idle{border-color:var(--wn);background:var(--wnb)}
+.tile.s-win{border-color:var(--ac);background:var(--acb)}
+.tile.s-empty{opacity:.5;border-style:dashed;background:transparent}
+.tile.flash{animation:flt 1.1s ease-in-out 7}
+@keyframes flt{50%{box-shadow:0 0 0 4px var(--bd)}}
+tr.s-away,tr.s-gone,tr.s-offline{background:var(--bdb)}tr.s-idle{background:var(--wnb)}tr.s-win td:last-child{color:var(--ok)}
+.chips{display:inline-flex;gap:4px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;padding:0 6px;border:1.5px solid var(--ln);border-radius:7px;font:700 14px var(--mono);color:var(--mu)}
+.chip.ok{border-color:var(--ok);color:var(--ok);background:var(--okb)}
+.st{font-weight:600}.st.bad{color:var(--bd)}.st.warn{color:var(--wn)}.st.good{color:var(--ok)}.st.mu{color:var(--mu);font-weight:400}
+.tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--wnb);border:1px solid var(--wn);color:var(--wn);font-size:12px;font-weight:700}
+.rm{min-height:36px;padding:0 8px;border:1px solid var(--ln);border-radius:7px;background:none;color:var(--mu)}
+.rm.arm{border-color:var(--bd);color:var(--bd);font-weight:700}
+.empty{padding:30px 16px;text-align:center;color:var(--mu)}
+aside h2{font-size:16px;margin:0 0 8px}
+aside .card{margin:0}
+#log{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+#log li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:15px}
+#log li:last-child{border-bottom:0}
+#log time{color:var(--mu);font:13px var(--mono);flex:none;padding-top:2px}
+#log .w{color:var(--bd);font-weight:600}#log .g{color:var(--ok)}#log .i{color:var(--mu)}
+.bars div{display:grid;grid-template-columns:128px 1fr 28px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bars .tr{display:block;height:12px;border-radius:6px;background:var(--acb)}
+.bars i{display:block;height:12px;border-radius:6px;background:var(--bd);min-width:2px}
+.bars b{text-align:right}
+.login{max-width:380px;margin:12vh auto;text-align:center}
+.login input{width:100%;height:56px;margin:12px 0;text-align:center;font:700 26px var(--mono);letter-spacing:.3em;border:2px solid var(--ln);border-radius:10px;background:var(--pn)}
+.login .btn{width:100%;font-weight:700;background:var(--ac);color:#fff;border-color:var(--ac)}
+.err{color:var(--bd);font-weight:600;min-height:1.5em}
+@media(max-width:560px){h1{font-size:18px}.sum .card b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){tr.flash td{animation:none;background:var(--bdb)}.tile.flash{animation:none;box-shadow:0 0 0 4px var(--bd)}}
+</style>
+</head>
+<body>
+<script src="config.js" onerror="void 0"></script>
+<main class="wrap" id="app"></main>
+<script>
+'use strict';
+const CFG=Object.assign({room:'winkel-escape-room',pollSec:4,idleSec:90,offlineSec:35,sheetUrl:'',maxNum:32},window.ESCAPE_CONFIG||{});
+const DEMO=new URLSearchParams(location.search).has('demo');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=s=>{s=Math.max(0,Math.round(s));return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- Texte ---------- */
+const TX={
+de:{title:'Escape Room · Lehrkraft',pin:'PIN eingeben',login:'Anmelden',bad:'PIN falsch.',wait:'Zu viele Versuche. Bitte 5 Minuten warten.',net:'Keine Verbindung zum Server.',
+  noEp:'In config.js fehlt der „endpoint“.',demo:'Demo ansehen',conn:'verbunden',upd:s=>`aktualisiert vor ${s} s`,lost:'Verbindung unterbrochen',
+  soundOn:'🔔 Ton an',soundOff:'🔕 Ton aus',notify:'🖥 Benachrichtigung',notifyOn:'🖥 Benachrichtigung an',round:'Neue Runde',sure:'Wirklich leeren?',sheet:'Tabelle öffnen',out:'Abmelden',
+  cReg:'Angemeldet',cPlay:'Spielen',cDone:'Fertig',cAtt:'Auffällig',cWin:'geschafft',
+  nr:'Nr.',name:'Name',lvl:'Niveau',stn:'Stationen',right:'Richtig',wrong:'Falsch',left:'Restzeit',away:'Verlassen',act:'Aktivität',
+  active:'aktiv',lobby:'noch nicht gestartet',idle:t=>`inaktiv seit ${t}`,awayS:t=>`Tab/App verlassen seit ${t}`,goneS:t=>`Seite verlassen seit ${t}`,offS:t=>`kein Signal seit ${t}`,win:'geschafft',lose:'Zeit abgelaufen',
+  logH:'Meldungen',noLog:'Noch keine Meldungen.',read:'Gelesen',readAll:'Alle gelesen',errH:'Fehler je Station (Klasse)',stNames:['Tafel','Pult','Schrank','Tür'],
+  rm:'Entfernen',rmSure:'Sicher?',empty:'Noch niemand angemeldet. Die Kinder öffnen die Schüler-Seite und wählen ihre Nummer.',
+  defPin:'Du benutzt noch die Standard-PIN 1234. Ändere sie in Code.gs.',dup:'Nr. doppelt',sortNr:'nach Nr.',sortAtt:'Auffällige zuerst',
+  aAway:w=>`${w} hat den Tab oder die App verlassen`,aGone:w=>`${w} hat die Seite verlassen oder geschlossen`,aOff:w=>`${w}: kein Signal (Seite geschlossen?)`,aIdle:(w,t)=>`${w} ist seit ${t} inaktiv`,
+  aShort:w=>`${w} war kurz weg`,aBack:w=>`${w} ist wieder da`,aWin:(w,o,b)=>`${w} ist entkommen (${o} richtig, ${b} falsch)`,aLose:(w,o,b)=>`${w}: Zeit abgelaufen (${o} richtig, ${b} falsch)`,aJoin:w=>`${w} hat sich angemeldet`,
+  lv:{basis:'Basis',standard:'Standard',profi:'Profi'},demoTag:'DEMO – keine echten Daten',viewTiles:'▦ Kacheln',viewTable:'☰ Tabelle',free:'frei'},
+tr:{title:'Escape Room · Öğretmen paneli',pin:'PIN gir',login:'Giriş',bad:'PIN yanlış.',wait:'Çok fazla deneme. 5 dakika bekle.',net:'Sunucuya bağlanılamadı.',
+  noEp:'config.js içinde „endpoint“ eksik.',demo:'Demoyu gör',conn:'bağlı',upd:s=>`${s} sn önce güncellendi`,lost:'Bağlantı kesildi',
+  soundOn:'🔔 Ses açık',soundOff:'🔕 Ses kapalı',notify:'🖥 Bildirim',notifyOn:'🖥 Bildirim açık',round:'Yeni tur',sure:'Gerçekten temizle?',sheet:'Tabloyu aç',out:'Çıkış',
+  cReg:'Kayıtlı',cPlay:'Oynuyor',cDone:'Bitirdi',cAtt:'Dikkat',cWin:'başardı',
+  nr:'Nr.',name:'Ad',lvl:'Seviye',stn:'İstasyonlar',right:'Doğru',wrong:'Yanlış',left:'Kalan süre',away:'Ayrılma',act:'Durum',
+  active:'aktif',lobby:'henüz başlamadı',idle:t=>`inaktif · ${t}`,awayS:t=>`sekme/uygulama dışında · ${t}`,goneS:t=>`sayfada değil · ${t}`,offS:t=>`sinyal yok · ${t}`,win:'başardı',lose:'süre doldu',
+  logH:'Uyarılar',noLog:'Henüz uyarı yok.',read:'Okundu',readAll:'Hepsini okundu say',errH:'İstasyona göre hatalar (sınıf)',stNames:['Tafel (tahta)','Pult (sıra)','Schrank (dolap)','Tür (kapı)'],
+  rm:'Kaldır',rmSure:'Emin misin?',empty:'Henüz kimse giriş yapmadı. Öğrenciler öğrenci sayfasını açıp numaralarını seçer.',
+  defPin:'Hâlâ varsayılan PIN (1234) kullanılıyor. Code.gs içinde değiştir.',dup:'Nr. çift',sortNr:'Nr. sırası',sortAtt:'Dikkat çekenler önce',
+  aAway:w=>`${w} sekmeyi/uygulamayı terk etti`,aGone:w=>`${w} sayfadan ayrıldı veya kapattı`,aOff:w=>`${w}: sinyal yok (sayfa kapanmış olabilir)`,aIdle:(w,t)=>`${w} inaktif (${t})`,
+  aShort:w=>`${w} kısa süre ekrandan ayrıldı`,aBack:w=>`${w} geri döndü`,aWin:(w,o,b)=>`${w} kaçışı başardı (${o} doğru, ${b} yanlış)`,aLose:(w,o,b)=>`${w}: süre doldu (${o} doğru, ${b} yanlış)`,aJoin:w=>`${w} giriş yaptı`,
+  lv:{basis:'Basis',standard:'Standard',profi:'Profi'},demoTag:'DEMO – gerçek veri değil',viewTiles:'▦ Kutucuk',viewTable:'☰ Tablo',free:'boş'}
+};
+let LANG=ls.get('escape-lehrer-lang')||'tr',L=TX[LANG];
+const setLang=l=>{LANG=l;L=TX[l];ls.set('escape-lehrer-lang',l);document.documentElement.lang=l;(PIN||DEMO)?draw():login()};
+
+/* ---------- Zustand ---------- */
+let PIN=ss.get('escape-pin')||'',students=[],srvNow=0,gotAt=0,online=true,defPin=false,first=true;
+let alerts=[],unread=0,flash={},prev=new Map(),sound=ls.get('escape-lehrer-sound')!=='0',sortAtt=false,view=ls.get('escape-lehrer-view')==='table'?'table':'tiles',armed=null,loginErr='',pollT=0;
+const now=()=>srvNow+(Date.now()-gotAt);
+
+/* ---------- Status ---------- */
+function status(e,n){
+  const age=(n-e.seen)/1000;
+  if(e.state==='win')return{k:'win'};
+  if(e.state==='lose')return{k:'lose'};
+  if(e.away)return{k:e.gone?'gone':'away',t:(n-e.awaySince)/1000};
+  if(age>CFG.offlineSec)return{k:'offline',t:age};
+  const idle=e.idle+age;
+  if(idle>=CFG.idleSec)return{k:'idle',t:idle};
+  return{k:e.state==='lobby'?'lobby':'active'};
+}
+const BAD=new Set(['away','gone','offline','idle']);
+const who=e=>`Nr. ${e.num}${e.name?' '+e.name:''}`;
+
+/* ---------- Meldungen, Ton, Benachrichtigung ---------- */
+let actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function beep(){
+  if(!sound||!actx)return;
+  try{[0,.22].forEach((d,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=i?660:880;
+    g.gain.setValueAtTime(.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d+.2);
+    o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.22)})}catch(e){}
+}
+function addAlert(e,kind,text,warn){
+  alerts.unshift({t:Date.now(),kind,text,sid:e.sid});alerts=alerts.slice(0,60);
+  if(!warn)return;
+  unread++;flash[e.sid]=Date.now()+8000;beep();
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(TX[LANG].title,{body:text,tag:'esc-'+e.sid})}catch(x){}
+}
+const SEV={idle:1,offline:2,away:3,gone:3};
+function diff(n){
+  const cur=new Map();
+  students.forEach(e=>{
+    const s=status(e,n),p=prev.get(e.sid),fin=e.state==='win'||e.state==='lose';cur.set(e.sid,{k:s.k,awayN:e.awayN,state:e.state});
+    if(first)return;
+    if(!p){addAlert(e,'i',L.aJoin(who(e)),false);return}
+    let alerted=false;
+    if(!fin&&(SEV[s.k]||0)>(SEV[p.k]||0)){
+      const txt={away:L.aAway(who(e)),gone:L.aGone(who(e)),offline:L.aOff(who(e)),idle:L.aIdle(who(e),mmss(s.t))}[s.k];addAlert(e,'w',txt,true);alerted=true;
+    }else if(!fin&&(SEV[s.k]||0)===0&&(SEV[p.k]||0)>0){addAlert(e,'i',L.aBack(who(e)),false)}
+    if(!fin&&!alerted&&!e.away&&e.awayN>p.awayN)addAlert(e,'w',L.aShort(who(e)),true);
+    if(fin&&p.state!==e.state)addAlert(e,e.state==='win'?'g':'i',(e.state==='win'?L.aWin:L.aLose)(who(e),e.ok,e.bad),false);
+  });
+  prev=cur;first=false;
+}
+function titleFlash(){document.title=unread?((document.hidden&&(Date.now()/1000|0)%2)?'⚠ !!!':`(${unread}) ⚠ ${L.title}`):L.title}
+
+/* ---------- Daten holen ---------- */
+async function poll(){
+  clearTimeout(pollT);
+  if(DEMO){demoStep();gotAt=Date.now();online=true}
+  else{
+    try{
+      const q=new URLSearchParams({action:'roster',pin:PIN,room:CFG.room,_:Date.now()});
+      const r=await (await fetch(CFG.endpoint+'?'+q,{cache:'no-store'})).json();
+      if(!r.ok){PIN='';ss.del('escape-pin');loginErr=r.error==='wait'?L.wait:L.bad;return login()}
+      students=r.students;srvNow=r.now;gotAt=Date.now();online=true;defPin=!!r.defaultPin;
+    }catch(e){online=false}
+  }
+  if(online)diff(now());
+  draw();
+  pollT=setTimeout(poll,(DEMO?1:CFG.pollSec)*1000);
+}
+async function act(action,extra){
+  if(DEMO){if(action==='reset'){students=[];first=true;prev=new Map()}else{students=students.filter(e=>e.sid!==extra.sid)}return draw()}
+  try{await fetch(CFG.endpoint+'?'+new URLSearchParams({action,pin:PIN,room:CFG.room,_:Date.now(),...extra}),{cache:'no-store'})}catch(e){}
+  if(action==='reset'){alerts=[];unread=0;flash={};prev=new Map();first=true}
+  poll();
+}
+
+/* ---------- Anzeige ---------- */
+function login(){
+  document.title=L.title;
+  $('#app').innerHTML=`<div class="login card"><h1>${esc(L.title)}</h1>
+  ${CFG.endpoint?`<form id="f"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="${esc(L.pin)}" placeholder="••••" autofocus><div class="err" id="err" role="alert">${esc(loginErr)}</div><button class="btn" type="submit">${esc(L.login)}</button></form>`
+  :`<p class="err">${esc(L.noEp)}</p>`}
+  <p><a href="?demo">${esc(L.demo)}</a> · <button class="btn" id="lg" style="width:auto;min-height:36px;background:none;color:inherit;border-color:var(--ln)">${LANG==='tr'?'Deutsch':'Türkçe'}</button></p></div>`;
+  $('#lg').onclick=()=>setLang(LANG==='tr'?'de':'tr');
+  const f=$('#f');
+  if(f)f.onsubmit=e=>{e.preventDefault();const v=$('#pin').value.trim();if(!v)return;PIN=v;ss.set('escape-pin',v);loginErr='';unlockAudio();first=true;poll();return false};
+}
+function sorted(n){
+  const arr=students.map(e=>({e,s:status(e,n)}));
+  arr.sort((a,b)=>(sortAtt?(BAD.has(b.s.k)-BAD.has(a.s.k)):0)||a.e.num-b.e.num||a.e.joined-b.e.joined);
+  return arr;
+}
+function actCell(s){
+  const t=s.t!=null?mmss(s.t):'';
+  return {active:`<span class="st good">● ${esc(L.active)}</span>`,lobby:`<span class="st mu">… ${esc(L.lobby)}</span>`,
+    idle:`<span class="st warn">○ ${esc(L.idle(t))}</span>`,away:`<span class="st bad">⚠ ${esc(L.awayS(t))}</span>`,gone:`<span class="st bad">⚠ ${esc(L.goneS(t))}</span>`,
+    offline:`<span class="st bad">✖ ${esc(L.offS(t))}</span>`,win:`<span class="st good">✔ ${esc(L.win)}</span>`,lose:`<span class="st mu">⏱ ${esc(L.lose)}</span>`}[s.k];
+}
+const sect=new Map();
+function put(id,html){const el=$('#'+id);if(!el||sect.get(id)===html)return;sect.set(id,html);el.innerHTML=html}
+function skeleton(){
+  if($('#p-head'))return;
+  sect.clear();
+  $('#app').innerHTML='<header id="p-head"></header><div id="p-note"></div><div class="bar" id="p-bar"></div><div id="p-banner"></div><div class="sum" id="p-sum"></div><div class="cols"><div class="tw" id="p-tbl"></div><aside id="p-aside"></aside></div>';
+}
+/* Während eines Klicks nicht neu zeichnen, sonst geht der Klick verloren */
+let hold=false,holdT=0;
+addEventListener('pointerdown',()=>{hold=true;clearTimeout(holdT);holdT=setTimeout(()=>hold=false,1500)},true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{clearTimeout(holdT);holdT=setTimeout(()=>{hold=false;draw()},80)},true));
+
+function draw(){
+  if(!PIN&&!DEMO)return;
+  if(hold)return;
+  skeleton();
+  const n=now(),rows=sorted(n),cnt={reg:rows.length,play:0,done:0,win:0,att:0};
+  const err=[0,0,0,0];
+  rows.forEach(({e,s})=>{if(e.state==='win'||e.state==='lose'){cnt.done++;if(e.state==='win')cnt.win++}else if(e.state==='play')cnt.play++;if(BAD.has(s.k))cnt.att++;(e.err||[]).forEach((v,i)=>err[i]+=v)});
+  const nums={};students.forEach(e=>nums[e.num]=(nums[e.num]||0)+1);
+  const maxErr=Math.max(1,...err),age=Math.round((Date.now()-gotAt)/1000);
+  const body=rows.length?rows.map(({e,s})=>{
+    const aw=e.awayN?`${e.awayN}× · ${mmss(e.awaySec+(e.away?(n-e.awaySince)/1000:0))}`:'–';
+    const arm=armed&&armed.sid===e.sid&&armed.until>Date.now();
+    return `<tr class="s-${s.k}${flash[e.sid]>Date.now()?' flash':''}"><td class="nr">${e.num}${nums[e.num]>1?`<span class="tag">${esc(L.dup)}</span>`:''}</td><td>${esc(e.name||'–')}</td><td class="act">${actCell(s)}</td>
+    <td><span class="chips">${(e.solved||[0,0,0]).map((v,i)=>`<span class="chip ${v?'ok':''}" title="${esc(L.stNames[i])}">${v?'✓':'·'}</span>`).join('')}</span></td>
+    <td class="n">${e.ok}</td><td class="n" title="${esc(L.stNames[3])}: ${e.door}">${e.bad}${e.door?`<small> +${e.door}</small>`:''}</td><td class="n">${e.state==='lobby'?'–':mmss(e.state==='play'?Math.max(0,e.left-(n-e.seen)/1000):e.left)}</td>
+    <td class="n">${aw}</td><td>${esc(L.lv[e.level]||'–')}</td><td><button class="rm ${arm?'arm':''}" data-act="rm" data-rm="${esc(e.sid)}" aria-label="${esc(L.rm)}">${arm?esc(L.rmSure):'✕'}</button></td></tr>`}).join('')
+    :`<tr><td colspan="10" class="empty">${esc(L.empty)}</td></tr>`;
+  const roundArm=armed&&armed.sid==='*'&&armed.until>Date.now();
+  const by={};rows.forEach(r=>(by[r.e.num]=by[r.e.num]||[]).push(r));
+  const nlist=[...new Set([...Array.from({length:CFG.maxNum},(_,i)=>i+1),...rows.map(r=>r.e.num)])].sort((a,b)=>a-b);
+  const tiles='<div class="tiles">'+nlist.flatMap(num=>(by[num]||[null]).map(r=>{
+    if(!r)return `<div class="tile s-empty"><div class="tn">${num}</div><div class="tname">–</div><div class="tst st mu">${esc(L.free)}</div></div>`;
+    const {e,s}=r,aw=e.awayN?`${e.awayN}× · ${mmss(e.awaySec+(e.away?(n-e.awaySince)/1000:0))}`:'';
+    const arm=armed&&armed.sid===e.sid&&armed.until>Date.now();
+    return `<div class="tile s-${s.k}${flash[e.sid]>Date.now()?' flash':''}"><div class="tn">${e.num}${nums[e.num]>1?`<span class="tag">${esc(L.dup)}</span>`:''}</div><div class="tname">${esc(e.name||'–')}</div>
+    <div class="tst">${actCell(s)}</div><div class="tfoot"><span>${aw?esc(L.away)+' '+aw:''}</span><span>${e.state==='lobby'?'':`✓${e.ok} ✗${e.bad}`}</span></div>
+    <button class="rm ${arm?'arm':''}" data-act="rm" data-rm="${esc(e.sid)}" aria-label="${esc(L.rm)}">${arm?esc(L.rmSure):'✕'}</button></div>`})).join('')+'</div>';
+  put('p-head',`<h1>${esc(L.title)}</h1><div class="conn"><span class="dot ${online?'':'off'}"></span>${online?esc(L.conn)+' · '+esc(L.upd(age)):`<b>${esc(L.lost)}</b>`}</div>`);
+  put('p-note',(DEMO?`<div class="note">${esc(L.demoTag)}</div>`:'')+(defPin&&!DEMO?`<div class="note">${esc(L.defPin)}</div>`:''));
+  put('p-bar',`<button class="btn ${sound?'on':''}" id="snd" data-act="snd">${esc(sound?L.soundOn:L.soundOff)}</button>
+   ${'Notification' in window?`<button class="btn ${Notification.permission==='granted'?'on':''}" id="ntf" data-act="ntf">${esc(Notification.permission==='granted'?L.notifyOn:L.notify)}</button>`:''}
+   <button class="btn" id="vw" data-act="vw">${esc(view==='tiles'?L.viewTable:L.viewTiles)}</button>
+   ${view==='table'?`<button class="btn ${sortAtt?'on':''}" id="srt" data-act="srt">${esc(sortAtt?L.sortAtt:L.sortNr)}</button>`:''}
+   <button class="btn ${roundArm?'warn':''}" id="rnd" data-act="rnd">${esc(roundArm?L.sure:L.round)}</button>
+   ${CFG.sheetUrl?`<a class="btn" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center" href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">${esc(L.sheet)}</a>`:''}
+   <button class="btn" id="lg" data-act="lg">${LANG==='tr'?'DE':'TR'}</button>${DEMO?'':`<button class="btn" id="out" data-act="out">${esc(L.out)}</button>`}`);
+  put('p-banner',unread?`<div id="banner" role="alert"><span>⚠ ${esc(alerts.find(a=>a.kind==='w')?.text||'')}${unread>1?` (+${unread-1})`:''}</span><button class="btn" id="rd" data-act="rd">${esc(L.readAll)}</button></div>`:'');
+  put('p-sum',`<div class="card"><b>${cnt.reg}</b><small>${esc(L.cReg)}</small></div><div class="card"><b>${cnt.play}</b><small>${esc(L.cPlay)}</small></div>
+   <div class="card"><b>${cnt.done}</b><small>${esc(L.cDone)} (${cnt.win} ${esc(L.cWin)})</small></div><div class="card att ${cnt.att?'':'zero'}"><b>${cnt.att}</b><small>${esc(L.cAtt)}</small></div>`);
+  put('p-tbl',view==='tiles'?tiles:`<table><thead><tr><th>${esc(L.nr)}</th><th>${esc(L.name)}</th><th>${esc(L.act)}</th><th>${esc(L.stn)}</th><th class="n">${esc(L.right)}</th><th class="n">${esc(L.wrong)}</th><th class="n">${esc(L.left)}</th><th class="n">${esc(L.away)}</th><th>${esc(L.lvl)}</th><th></th></tr></thead><tbody>${body}</tbody></table>`);
+  put('p-aside',`<div class="card"><h2>${esc(L.logH)}</h2>${alerts.length?`<ul id="log">${alerts.map(a=>`<li><time>${new Date(a.t).toLocaleTimeString(LANG==='tr'?'tr-TR':'de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</time><span class="${a.kind}">${esc(a.text)}</span></li>`).join('')}</ul>`:`<p class="st mu">${esc(L.noLog)}</p>`}</div>
+  <div class="card bars"><h2>${esc(L.errH)}</h2>${err.map((v,i)=>`<div><span>${esc(L.stNames[i])}</span><span class="tr"><i style="width:${v/maxErr*100}%"></i></span><b>${v}</b></div>`).join('')}</div>`);
+  titleFlash();
+}
+$('#app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='snd'){sound=!sound;ls.set('escape-lehrer-sound',sound?'1':'0');unlockAudio();if(sound)beep();draw()}
+  else if(a==='ntf'){try{Notification.requestPermission().then(draw)}catch(x){}}
+  else if(a==='srt'){sortAtt=!sortAtt;draw()}
+  else if(a==='vw'){view=view==='tiles'?'table':'tiles';ls.set('escape-lehrer-view',view);draw()}
+  else if(a==='lg')setLang(LANG==='tr'?'de':'tr');
+  else if(a==='rd'){unread=0;draw()}
+  else if(a==='out'){PIN='';ss.del('escape-pin');clearTimeout(pollT);login()}
+  else if(a==='rnd'){const on=armed&&armed.sid==='*'&&armed.until>Date.now();if(on){armed=null;act('reset',{})}else{armed={sid:'*',until:Date.now()+4000};draw();setTimeout(draw,4100)}}
+  else if(a==='rm'){const sid=b.dataset.rm;if(armed&&armed.sid===sid&&armed.until>Date.now()){armed=null;act('remove',{sid})}else{armed={sid,until:Date.now()+3500};draw();setTimeout(draw,3600)}}
+});
+
+/* ---------- Demo (ohne Server) ---------- */
+let D0=0;
+function demoInit(){
+  const names=['Ayşe','Mehmet','Elif','Can','Zeynep','Emre','Lina','Murat','Selin','Kerem','Defne','Yusuf','Amira','Omar'];
+  D0=Date.now();srvNow=Date.now();
+  students=names.map((name,i)=>({sid:'demo-'+i+'xxxxxxxx',num:[1,2,3,4,5,7,8,9,11,12,14,15,17,18][i],name,joined:D0-60000+i,seen:D0,lastTs:0,idle:i%4,
+    state:i===13?'lobby':'play',level:i===13?'':['basis','standard','profi'][i%3],ok:i===13?0:2+(i%5),bad:i===13?0:i%3,total:11,door:0,hints:i%2,left:700-i*20,solved:i===13?[0,0,0]:[i%2,(i>3)?1:0,i>8?1:0],err:i===13?[0,0,0,0]:[i%3,(i+1)%2,0,0],
+    away:0,gone:0,awaySince:0,awayN:0,awaySec:0,fin:0}));
+}
+function demoStep(){
+  if(!D0||!students.length&&first)demoInit();
+  const t=(Date.now()-D0)/1000,by=i=>students[i];
+  students.forEach((e,i)=>{if(e.state==='play'||e.state==='lobby'){if(!e.away&&!(e._off)){e.seen=Date.now();e.idle=e._idle?e.idle+1:Math.round(Math.random()*3)}}});
+  const ev=(at,fn)=>{if(t>=at&&!demoStep['d'+at]){demoStep['d'+at]=1;fn()}};
+  ev(3,()=>{const e=by(4);e.away=1;e.awaySince=Date.now();e.awayN++});
+  ev(8,()=>{const e=by(4);e.awaySec+=5;e.away=0;e.awaySince=0});
+  ev(10,()=>{const e=by(8);e.away=1;e.gone=1;e.awaySince=Date.now();e.awayN++});
+  ev(13,()=>{by(2)._off=1});
+  ev(16,()=>{const e=by(10);e._idle=1;e.idle=CFG.idleSec+5});
+  ev(19,()=>{const e=by(1);e.state='win';e.ok=10;e.bad=1;e.left=212;e.solved=[1,1,1]});
+  ev(22,()=>{const e=by(6);e.ok++;e.bad++;e.err[0]++;e.solved=[1,1,0]});
+  srvNow=Date.now();
+}
+
+/* ---------- Start ---------- */
+setInterval(()=>{if(PIN||DEMO)draw()},1000);
+['pointerdown','keydown'].forEach(t=>addEventListener(t,unlockAudio,{passive:true}));
+document.addEventListener('visibilitychange',titleFlash);
+if(DEMO){PIN='demo';first=false;demoInit();diffSkip();poll()}
+else if(!CFG.endpoint||!PIN)login();
+else{first=true;poll()}
+function diffSkip(){prev=new Map(students.map(e=>[e.sid,{k:'active',awayN:e.awayN,state:e.state}]))}
+</script>
+</body>
+</html>
