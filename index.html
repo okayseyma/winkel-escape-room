@@ -513,7 +513,7 @@ if(TRACK_ON){
 function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>&"]/g,'').replace(/\s+/g,' ').trim().slice(0,20)}
 function fetchJson(params,ms){
   const sig=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms||6000):undefined;
-  return fetch(CFG.endpoint+'?'+new URLSearchParams({...params,room:ROOM,sid:SID,_:Date.now()}),{cache:'no-store',signal:sig}).then(r=>r.json());
+  return fetch(CFG.endpoint+'?'+new URLSearchParams({...params,room:ROOM,dev:SID,_:Date.now()}),{cache:'no-store',signal:sig}).then(r=>r.json());
 }
 function errKind(e){const n=e&&e.name;return n==='TimeoutError'||n==='AbortError'?'Zeitüberschreitung':n==='SyntaxError'?'Antwort ist keine JSON-Datei':n==='TypeError'?'Netzwerk oder Sperre':String(n||'unbekannt')}
 function who(){
