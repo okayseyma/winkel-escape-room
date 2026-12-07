@@ -542,7 +542,7 @@ function who(){
     }
     check();
     msg.textContent=res&&res.error==='full'?'Die Klasse ist voll. Sage es deiner Lehrerin.':res?'Das hat nicht geklappt. Versuche es noch einmal.':'Keine Verbindung. Prüfe das WLAN und tippe noch einmal.';
-    $('#wdbg').textContent=res?'Technik: Antwort '+JSON.stringify(res).slice(0,80):why?'Technik: '+why:'';
+    $('#wdbg').textContent=res?'Technik: Antwort '+JSON.stringify(res).slice(0,200):why?'Technik: '+why:'';
   };
   go.onclick=submit;
   if(inp){inp.oninput=check;inp.onkeydown=e=>{if(e.key==='Enter')submit()};inp.focus({preventScroll:true})}
