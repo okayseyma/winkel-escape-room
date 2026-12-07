@@ -202,7 +202,8 @@ async function poll(){
 }
 async function act(action,extra){
   if(DEMO){if(action==='reset'){students=[];first=true;prev=new Map()}else{students=students.filter(e=>e.sid!==extra.sid)}return draw()}
-  try{await fetch(CFG.endpoint+'?'+new URLSearchParams({action,pin:PIN,room:CFG.room,_:Date.now(),...extra}),{cache:'no-store'})}catch(e){}
+  const q={...extra};if(q.sid){q.dev=q.sid;delete q.sid}
+  try{await fetch(CFG.endpoint+'?'+new URLSearchParams({action,pin:PIN,room:CFG.room,_:Date.now(),...q}),{cache:'no-store'})}catch(e){}
   if(action==='reset'){alerts=[];unread=0;flash={};prev=new Map();first=true}
   poll();
 }
